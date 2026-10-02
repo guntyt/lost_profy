@@ -44,6 +44,7 @@
             filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.5));
         }
 
+        /* Обновленная панель настроек (теперь плавающая) */
         .settings-card {
             max-width: 1200px;
             margin: 0 auto 20px auto;
@@ -52,9 +53,28 @@
             border-radius: 8px;
             display: flex;
             align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
             gap: 15px;
             border: 1px solid #3f3f4e;
             box-sizing: border-box;
+            
+            /* Делаем панель липкой */
+            position: sticky;
+            top: 15px;
+            z-index: 95; /* Поверх рецептов, но под боковым меню */
+            box-shadow: 0 8px 20px rgba(0,0,0,0.6); /* Добавляем тень для отрыва от фона */
+        }
+        .settings-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .settings-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
         .settings-card input {
             padding: 8px;
@@ -62,6 +82,17 @@
             width: 100px;
             border-radius: 4px;
             border: 1px solid #ccc;
+        }
+        .op-toggle {
+            width: 45px;
+            height: 45px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5));
+        }
+        .op-toggle:hover {
+            transform: scale(1.1);
         }
 
         .layout-wrapper {
@@ -80,7 +111,7 @@
             width: 320px;
             flex-shrink: 0;
             position: sticky;
-            top: 20px;
+            top: 110px; /* Опускаем ниже, чтобы не перекрывалось панелью настроек */
         }
 
         .shopping-panel {
@@ -89,7 +120,7 @@
             padding: 15px;
             border: 1px solid #4CAF50;
             box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-            max-height: calc(100vh - 130px);
+            max-height: calc(100vh - 210px); /* Уменьшаем высоту, чтобы помещалось на экране */
             overflow-y: auto;
         }
         .shopping-panel h3 {
@@ -319,6 +350,9 @@
                 top: 0;
                 margin-top: 20px;
             }
+            .settings-card {
+                top: 80px; /* Отступ на мобильных устройствах, чтобы не перекрывать меню */
+            }
         }
     </style>
 </head>
@@ -340,10 +374,17 @@
     </div>
 </div>
 
+<!-- Блок настроек (теперь липкий) -->
 <div class="settings-card">
-    <label for="cargo-size"><b>Размер трюма:</b></label>
-    <input type="number" id="cargo-size" value="900" min="0" oninput="updateAll()">
-    <span style="color: #aaa; font-size: 14px;">(Укажите ваш свободный объем)</span>
+    <div class="settings-left">
+        <label for="cargo-size"><b>Размер трюма:</b></label>
+        <input type="number" id="cargo-size" value="900" min="0" oninput="updateAll()">
+        <span style="color: #aaa; font-size: 14px;">(Укажите ваш свободный объем)</span>
+    </div>
+    
+    <div class="settings-right" title="Атрибут - 1ор">
+        <img id="op-toggle-btn" class="op-toggle" src="images/A_off.png" alt="Toggle OP Bonus" onclick="toggleOpDiscount()">
+    </div>
 </div>
 
 <div class="layout-wrapper">
@@ -384,6 +425,8 @@
 </div>
 
 <script>
+    let isOpDiscountActive = false;
+
     const professions = [
         { id: 'carpenter', name: 'Плотник' },
         { id: 'artisan', name: 'Ремесленник' },
@@ -492,6 +535,17 @@
     ];
 
     const container = document.getElementById('recipes-container');
+
+    function toggleOpDiscount() {
+        isOpDiscountActive = !isOpDiscountActive;
+        const btn = document.getElementById('op-toggle-btn');
+        if (isOpDiscountActive) {
+            btn.src = 'images/A_on.png';
+        } else {
+            btn.src = 'images/A_off.png';
+        }
+        updateAll();
+    }
 
     function renderRecipes() {
         container.innerHTML = '';
@@ -613,7 +667,9 @@
 
             const recipeRevenue = totalItemsProduced * recipe.price;
             const recipeProfit = recipeRevenue - recipeCost;
-            const recipeOp = craftQty * recipe.op;
+            
+            const currentOpCostPerCraft = isOpDiscountActive ? Math.max(0, recipe.op - 1) : recipe.op;
+            const recipeOp = craftQty * currentOpCostPerCraft;
             
             document.getElementById(`cost-${recipe.id}`).innerText = recipeCost;
             document.getElementById(`rev-${recipe.id}`).innerText = recipeRevenue;
