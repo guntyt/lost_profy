@@ -11,11 +11,53 @@
             color: #f5f5f5;
             margin: 0;
             padding: 20px;
+            padding-left: 155px;
             padding-right: 90px;
         }
         
+        /* Панель кнопок переключения режимов (слева вверху) */
+        .mode-switch-group {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+        }
+        .mode-switch-btn {
+            width: 54px;
+            height: 54px;
+            background: #2b2b36;
+            border: 2px solid #3f3f4e;
+            border-radius: 8px;
+            padding: 4px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.7;
+        }
+        .mode-switch-btn:hover {
+            border-color: #ff9800;
+            transform: scale(1.06);
+            opacity: 1;
+        }
+        .mode-switch-btn.active {
+            border-color: #ff9800;
+            box-shadow: 0 0 15px rgba(255, 152, 0, 0.65);
+            opacity: 1;
+        }
+        .mode-switch-btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
         .main-header {
-            max-width: 1200px;
+            max-width: 1280px;
             margin: 0 auto 20px auto;
             padding-bottom: 10px;
         }
@@ -44,9 +86,9 @@
             filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.5));
         }
 
-        /* Обновленная панель настроек (теперь плавающая) */
+        /* Плавающая панель настроек */
         .settings-card {
-            max-width: 1200px;
+            max-width: 1280px;
             margin: 0 auto 20px auto;
             background-color: #2b2b36;
             padding: 15px 20px;
@@ -58,12 +100,10 @@
             gap: 15px;
             border: 1px solid #3f3f4e;
             box-sizing: border-box;
-            
-            /* Делаем панель липкой */
             position: sticky;
             top: 15px;
-            z-index: 95; /* Поверх рецептов, но под боковым меню */
-            box-shadow: 0 8px 20px rgba(0,0,0,0.6); /* Добавляем тень для отрыва от фона */
+            z-index: 95;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.6);
         }
         .settings-left {
             display: flex;
@@ -98,7 +138,7 @@
         .layout-wrapper {
             display: flex;
             gap: 20px;
-            max-width: 1200px;
+            max-width: 1280px;
             margin: 0 auto;
             align-items: flex-start;
             padding-bottom: 80px;
@@ -111,7 +151,7 @@
             width: 320px;
             flex-shrink: 0;
             position: sticky;
-            top: 110px; /* Опускаем ниже, чтобы не перекрывалось панелью настроек */
+            top: 110px;
         }
 
         .shopping-panel {
@@ -120,7 +160,7 @@
             padding: 15px;
             border: 1px solid #4CAF50;
             box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-            max-height: calc(100vh - 210px); /* Уменьшаем высоту, чтобы помещалось на экране */
+            max-height: calc(100vh - 210px);
             overflow-y: auto;
         }
         .shopping-panel h3 {
@@ -340,93 +380,809 @@
             font-weight: bold;
         }
 
-        @media (max-width: 950px) {
-            .layout-wrapper {
+        /* СТИЛИ ДЛЯ КАЛЬКУЛЯТОРА МЕТАЛЛУРГА */
+        .hidden {
+            display: none !important;
+        }
+        .log-icon {
+            width: 28px;
+            height: 28px;
+            object-fit: cover;
+            border-radius: 4px;
+            flex-shrink: 0;
+            background: #1e1e24;
+        }
+        .log-icon-sm {
+            width: 24px;
+            height: 24px;
+            object-fit: cover;
+            border-radius: 4px;
+            flex-shrink: 0;
+            background: #1e1e24;
+        }
+        .metal-layout-wrapper {
+            display: flex;
+            gap: 20px;
+            max-width: 1280px;
+            margin: 0 auto;
+            align-items: flex-start;
+            padding-bottom: 60px;
+        }
+        .metal-left {
+            flex: 1;
+            min-width: 0;
+        }
+        .metal-right {
+            width: 390px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 20px;
+        }
+        .furnace-sidebar-panel {
+            background-color: #2b2b36;
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid #ff9800;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+        .furnace-sidebar-panel h3 {
+            margin: 0 0 12px 0;
+            color: #ff9800;
+            text-align: center;
+            border-bottom: 1px solid #3f3f4e;
+            padding-bottom: 8px;
+            text-transform: uppercase;
+            font-size: 16px;
+        }
+        .furnace-add-box {
+            background: #1e1e24;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #3f3f4e;
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .furnace-add-box select {
+            width: 100%;
+            padding: 7px;
+            border-radius: 4px;
+            border: none;
+            font-size: 14px;
+            font-weight: bold;
+            background: #fff;
+            color: #111;
+        }
+        .furnace-add-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .furnace-add-controls label {
+            font-size: 12px;
+            color: #bbb;
+        }
+        .furnace-add-controls input {
+            width: 55px;
+            padding: 6px 4px;
+            border-radius: 4px;
+            border: none;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .btn-add-log {
+            flex: 1;
+            padding: 7px 10px;
+            background: #ff9800;
+            color: #111;
+            font-weight: bold;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+        .btn-add-log:hover {
+            background: #ffa726;
+        }
+        .furnace-active-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        .furnace-active-item {
+            background: #353542;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid #48485a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 13px;
+        }
+        .furnace-active-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+        .furnace-active-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            flex: 1;
+        }
+        .furnace-active-title {
+            font-weight: bold;
+            color: #ffcc00;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .furnace-active-sub {
+            font-size: 11px;
+            color: #4CAF50;
+        }
+        .furnace-active-inputs {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .furnace-active-inputs input {
+            width: 46px;
+            padding: 4px 2px;
+            border-radius: 4px;
+            border: none;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .btn-remove-log {
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            font-weight: bold;
+            line-height: 1;
+        }
+        .btn-remove-log:hover {
+            background: #d32f2f;
+        }
+        .furnace-sidebar-summary {
+            margin-top: 12px;
+            background: #1e1e24;
+            padding: 10px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            border: 1px solid #3f3f4e;
+        }
+        .btn-clear-furnace {
+            margin-top: 8px;
+            width: 100%;
+            padding: 6px;
+            background: #3f3f4e;
+            color: #ccc;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .btn-clear-furnace:hover {
+            background: #525266;
+            color: #fff;
+        }
+        .metal-block {
+            background-color: #2b2b36;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border: 1px solid #3f3f4e;
+        }
+        .metal-block h2 {
+            margin: 0 0 15px 0;
+            color: #ff9800;
+            border-bottom: 2px solid #ff9800;
+            padding-bottom: 8px;
+            font-size: 19px;
+            text-transform: uppercase;
+        }
+        .temp-inputs-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            align-items: center;
+            background: #1e1e24;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        .temp-input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .temp-input-group label {
+            font-weight: bold;
+            color: #ddd;
+            font-size: 14px;
+        }
+        .temp-input-group input {
+            width: 85px;
+            padding: 8px;
+            font-size: 16px;
+            border-radius: 4px;
+            border: none;
+            text-align: center;
+            font-weight: bold;
+        }
+        .logs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 12px;
+        }
+        .log-card {
+            background: #353542;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #48485a;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .log-card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            color: #ffcc00;
+            font-size: 15px;
+        }
+        .log-card-stats {
+            font-size: 12px;
+            color: #bbb;
+        }
+        .log-card-result {
+            background: #1e1e24;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .metal-sim-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .metal-sim-table th, .metal-sim-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #3f3f4e;
+        }
+        .metal-sim-table th {
+            background: #1e1e24;
+            color: #ffcc00;
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+        .metal-sim-log-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .metal-sim-table input {
+            width: 80px;
+            padding: 6px;
+            border-radius: 4px;
+            border: none;
+            text-align: center;
+            font-size: 15px;
+            font-weight: bold;
+        }
+        .metal-result-box {
+            margin-top: 20px;
+            background: #1e1e24;
+            border: 2px solid #ff9800;
+            border-radius: 8px;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .metal-result-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .metal-result-item span:first-child {
+            font-size: 12px;
+            color: #aaa;
+            text-transform: uppercase;
+        }
+        .metal-result-item span:last-child {
+            font-size: 22px;
+            font-weight: bold;
+            color: #ff9800;
+        }
+        .temp-danger {
+            color: #f44336 !important;
+        }
+
+        @media (max-width: 1050px) {
+            body {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: 85px;
+            }
+            .layout-wrapper, .metal-layout-wrapper {
                 flex-direction: column;
             }
-            .content-right {
+            .content-right, .metal-right {
                 width: 100%;
                 position: relative;
                 top: 0;
                 margin-top: 20px;
             }
             .settings-card {
-                top: 80px; /* Отступ на мобильных устройствах, чтобы не перекрывать меню */
+                top: 80px;
             }
         }
     </style>
 </head>
 <body>
 
-<div class="nav-menu">
-    <a href="#prof-carpenter" title="Плотник"><img src="images/плотник.png" alt="Плотник" onerror="this.outerHTML='ПЛОТНИК'"></a>
-    <a href="#prof-artisan" title="Ремесленник"><img src="images/ремесленник.png" alt="Ремесленник" onerror="this.outerHTML='РЕМЕСЛЕС'"></a>
-    <a href="#prof-builder" title="Строитель"><img src="images/СТРОИТЕЛЬ.png" alt="Строитель" onerror="this.outerHTML='СТРОЙ'"></a>
-    <a href="#prof-metal" title="Металлург"><img src="images/МЕТАЛЛУРГ.png" alt="Металлург" onerror="this.outerHTML='МЕТАЛЛ'"></a>
-    <a href="#prof-priest" title="Жрец"><img src="images/жрец.png" alt="Жрец" onerror="this.outerHTML='ЖРЕЦ'"></a>
+<!-- Кнопки переключения режимов (слева вверху) -->
+<div class="mode-switch-group">
+    <button id="btn-mode-metal" class="mode-switch-btn" title="Металлург на ОВЛ" onclick="setCalculatorMode('metal')">
+        <img src="images/МЕТАЛЛУРГ_ОВЛ.png" alt="Металлург на ОВЛ" onerror="this.outerHTML='🔥'">
+    </button>
+    <button id="btn-mode-craft" class="mode-switch-btn active" title="Профы на Затерянных Островах" onclick="setCalculatorMode('craft')">
+        <img src="images/MPZ.png" alt="Профы на Затерянных Островах" onerror="this.outerHTML='🏝️'">
+    </button>
 </div>
 
 <div class="main-header">
-    <h1>ПРОФЫ НА ЗАТЕРЯННЫХ ОСТРОВАХ</h1>
+    <h1 id="main-title-text">ПРОФЫ НА ЗАТЕРЯННЫХ ОСТРОВАХ</h1>
     <div class="dev-credits">
         <span>Developed by Укринер</span>
         <img src="images/logo.png" alt="Укринер Лого" onerror="this.style.display='none'">
     </div>
 </div>
 
-<!-- Блок настроек (теперь липкий) -->
-<div class="settings-card">
-    <div class="settings-left">
-        <label for="cargo-size"><b>Размер трюма:</b></label>
-        <input type="number" id="cargo-size" value="900" min="0" oninput="updateAll()">
-        <span style="color: #aaa; font-size: 14px;">(Укажите ваш свободный объем)</span>
+<!-- ==================== РЕЖИМ 1: ОСНОВНОЙ КАЛЬКУЛЯТОР ПРОФЕССИЙ ==================== -->
+<div id="craft-view">
+    <div class="nav-menu">
+        <a href="#prof-carpenter" title="Плотник"><img src="images/плотник.png" alt="Плотник" onerror="this.outerHTML='ПЛОТНИК'"></a>
+        <a href="#prof-artisan" title="Ремесленник"><img src="images/ремесленник.png" alt="Ремесленник" onerror="this.outerHTML='РЕМЕСЛЕС'"></a>
+        <a href="#prof-builder" title="Строитель"><img src="images/СТРОИТЕЛЬ.png" alt="Строитель" onerror="this.outerHTML='СТРОЙ'"></a>
+        <a href="#prof-metal" title="Металлург"><img src="images/МЕТАЛЛУРГ.png" alt="Металлург" onerror="this.outerHTML='МЕТАЛЛ'"></a>
+        <a href="#prof-priest" title="Жрец"><img src="images/жрец.png" alt="Жрец" onerror="this.outerHTML='ЖРЕЦ'"></a>
     </div>
-    
-    <div class="settings-right" title="Атрибут - 1ор">
-        <img id="op-toggle-btn" class="op-toggle" src="images/A_off.png" alt="Toggle OP Bonus" onclick="toggleOpDiscount()">
-    </div>
-</div>
 
-<div class="layout-wrapper">
-    <div class="content-left">
-        <div id="recipes-container"></div>
+    <div class="settings-card">
+        <div class="settings-left">
+            <label for="cargo-size"><b>Размер трюма:</b></label>
+            <input type="number" id="cargo-size" value="900" min="0" oninput="updateAll()">
+            <span style="color: #aaa; font-size: 14px;">(Укажите ваш свободный объем)</span>
+        </div>
+        
+        <div class="settings-right" title="Атрибут - 1ор">
+            <img id="op-toggle-btn" class="op-toggle" src="images/A_off.png" alt="Toggle OP Bonus" onclick="toggleOpDiscount()">
+        </div>
     </div>
-    
-    <div class="content-right">
-        <div class="shopping-panel">
-            <h3>🛒 Список покупок</h3>
-            <div id="shopping-list-items">
+
+    <div class="layout-wrapper">
+        <div class="content-left">
+            <div id="recipes-container"></div>
+        </div>
+        
+        <div class="content-right">
+            <div class="shopping-panel">
+                <h3>🛒 Список покупок</h3>
+                <div id="shopping-list-items"></div>
             </div>
+        </div>
+    </div>
+
+    <div class="summary-panel" id="summary-panel">
+        <div class="summary-stat">
+            <span>Занято места</span>
+            <span class="weight-text" id="total-weight">0 / 900</span>
+        </div>
+        <div class="summary-stat">
+            <span>Затраты на ресы</span>
+            <span id="total-cost">0 п.</span>
+        </div>
+        <div class="summary-stat">
+            <span>Общая стоимость</span>
+            <span id="total-revenue">0 п.</span>
+        </div>
+        <div class="summary-stat">
+            <span>Чистая прибыль</span>
+            <span id="total-profit" class="profit-text">0 п.</span>
+        </div>
+        <div class="summary-stat">
+            <span>Сумма ОР</span>
+            <span id="total-op" class="op-text">0 ОР</span>
         </div>
     </div>
 </div>
 
-<div class="summary-panel" id="summary-panel">
-    <div class="summary-stat">
-        <span>Занято места</span>
-        <span class="weight-text" id="total-weight">0 / 900</span>
+<!-- ==================== РЕЖИМ 2: КАЛЬКУЛЯТОР ПЕЧИ МЕТАЛЛУРГА ==================== -->
+<div id="metallurgist-view" class="metal-layout-wrapper hidden">
+    
+    <!-- Левая колонка: Оба блока расчетов -->
+    <div class="metal-left">
+        <!-- Блок 1: Подбор топлива под целевую температуру -->
+        <div class="metal-block">
+            <h2>🔥 1. Подбор топлива под целевую температуру</h2>
+            <div class="temp-inputs-row">
+                <div class="temp-input-group">
+                    <label for="target-curr-temp">Текущая T (°C):</label>
+                    <input type="number" id="target-curr-temp" value="500" min="0" oninput="updateAllMetallurgist()">
+                </div>
+                <div class="temp-input-group">
+                    <label for="target-goal-temp">Желаемая T (°C):</label>
+                    <input type="number" id="target-goal-temp" value="900" min="0" oninput="updateAllMetallurgist()">
+                </div>
+                <div style="color: #aaa; font-size: 14px;">
+                    От дров в печи: <b id="in-furnace-bonus-display" style="color: #4CAF50;">+0 °C</b> | 
+                    Докинуть: <b id="temp-diff-display" style="color: #ffcc00;">400 °C</b>
+                </div>
+            </div>
+            <div class="logs-grid" id="target-logs-grid"></div>
+        </div>
+
+        <!-- Блок 2: Расчет итоговой температуры и времени от загруженных + горящих поленьев -->
+        <div class="metal-block">
+            <h2>🪵 2. Расчет загрузки печи (В печи + Загрузить)</h2>
+            <div class="temp-inputs-row">
+                <div class="temp-input-group">
+                    <label for="sim-curr-temp">Текущая T печи (°C):</label>
+                    <input type="number" id="sim-curr-temp" value="18" min="0" oninput="updateAllMetallurgist()">
+                </div>
+                <div class="temp-input-group">
+                    <label for="sim-max-temp">Лимит перегрева (°C):</label>
+                    <input type="number" id="sim-max-temp" value="1200" min="0" oninput="updateAllMetallurgist()">
+                </div>
+            </div>
+
+            <table class="metal-sim-table">
+                <thead>
+                    <tr>
+                        <th>Полено</th>
+                        <th>Параметры (T / время)</th>
+                        <th>Загрузить в печь (шт.)</th>
+                    </tr>
+                </thead>
+                <tbody id="furnace-sim-tbody"></tbody>
+            </table>
+
+            <div class="metal-result-box">
+                <div class="metal-result-item">
+                    <span>До полного прогорания</span>
+                    <span id="sim-total-time">0 мин.</span>
+                </div>
+                <div class="metal-result-item">
+                    <span>Общий прирост T</span>
+                    <span id="sim-temp-gain">+0 °C</span>
+                </div>
+                <div class="metal-result-item">
+                    <span>Итоговая температура печи</span>
+                    <span id="sim-final-temp">18 °C</span>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="summary-stat">
-        <span>Затраты на ресы</span>
-        <span id="total-cost">0 п.</span>
+
+    <!-- Правая колонка: Топливо в печи (каждое полено / закладка со своим таймером) -->
+    <div class="metal-right">
+        <div class="furnace-sidebar-panel">
+            <h3>🔥 Топливо в печи</h3>
+            
+            <div class="furnace-add-box">
+                <select id="new-furnace-log-type" onchange="onSelectNewLogType()"></select>
+                <div class="furnace-add-controls">
+                    <label>Шт:</label>
+                    <input type="number" id="new-furnace-log-qty" value="1" min="1">
+                    <label>Мин:</label>
+                    <input type="number" id="new-furnace-log-time" value="84" min="1">
+                    <button class="btn-add-log" onclick="addFurnaceLogEntry()">+ В печь</button>
+                </div>
+            </div>
+
+            <div class="furnace-active-list" id="furnace-active-list"></div>
+
+            <div class="furnace-sidebar-summary">
+                <span>От дров в печи:</span>
+                <b id="sidebar-furnace-stats" style="color: #ff9800;">+0 °C (макс. 0 мин.)</b>
+            </div>
+            <button id="btn-clear-furnace" class="btn-clear-furnace hidden" onclick="clearFurnaceLogs()">Очистить печь</button>
+        </div>
     </div>
-    <div class="summary-stat">
-        <span>Общая стоимость</span>
-        <span id="total-revenue">0 п.</span>
-    </div>
-    <div class="summary-stat">
-        <span>Чистая прибыль</span>
-        <span id="total-profit" class="profit-text">0 п.</span>
-    </div>
-    <div class="summary-stat">
-        <span>Сумма ОР</span>
-        <span id="total-op" class="op-text">0 ОР</span>
-    </div>
+
 </div>
 
 <script>
     let isOpDiscountActive = false;
 
+    function setCalculatorMode(mode) {
+        const craftView = document.getElementById('craft-view');
+        const metalView = document.getElementById('metallurgist-view');
+        const btnMetal = document.getElementById('btn-mode-metal');
+        const btnCraft = document.getElementById('btn-mode-craft');
+        const mainTitle = document.getElementById('main-title-text');
+
+        if (mode === 'metal') {
+            craftView.classList.add('hidden');
+            metalView.classList.remove('hidden');
+            btnMetal.classList.add('active');
+            btnCraft.classList.remove('active');
+            mainTitle.innerText = 'МЕТАЛЛУРГ НА ОВЛ';
+        } else {
+            metalView.classList.add('hidden');
+            craftView.classList.remove('hidden');
+            btnCraft.classList.add('active');
+            btnMetal.classList.remove('active');
+            mainTitle.innerText = 'ПРОФЫ НА ЗАТЕРЯННЫХ ОСТРОВАХ';
+        }
+    }
+
+    // ================= ТОЧНЫЕ ДАННЫЕ ПОЛЕНЬЕВ ДЛЯ МЕТАЛЛУРГА =================
+    const furnaceLogs = [
+        { id: 'tilya', name: 'Тильевое полено', tempGain: 24, burnTime: 84, icon: 'images/Тильевое.jpg' },
+        { id: 'ezac', name: 'Эзацевое полено', tempGain: 28, burnTime: 56, icon: 'images/Эзацевое.jpg' },
+        { id: 'edra', name: 'Эдровое полено', tempGain: 28.5, burnTime: 49, icon: 'images/Эдровое.jpg' },
+        { id: 'bakkata', name: 'Баккатовое полено', tempGain: 29, burnTime: 35, icon: 'images/Баккатовое.jpg' },
+        { id: 'leks', name: 'Лексовое полено', tempGain: 33, burnTime: 35, icon: 'images/Лексовое.jpg' },
+        { id: 'sentis', name: 'Сентисовое полено', tempGain: 32, burnTime: 28, icon: 'images/Сентисовое.jpg' },
+        { id: 'korbus', name: 'Корбусовое полено', tempGain: 36.5, burnTime: 28, icon: 'images/Корбусовое.jpg' },
+        { id: 'kuper', name: 'Куперовое полено', tempGain: 35, burnTime: 21, icon: 'images/Куперовое.jpg' },
+        { id: 'cerus', name: 'Церусовое полено', tempGain: 38, burnTime: 14, icon: 'images/Церусовое.jpg' }
+    ];
+
+    let activeFurnaceEntries = [];
+    let nextFurnaceEntryId = 1;
+
+    function onSelectNewLogType() {
+        const typeId = document.getElementById('new-furnace-log-type').value;
+        const log = furnaceLogs.find(l => l.id === typeId);
+        if (log) {
+            const timeInput = document.getElementById('new-furnace-log-time');
+            timeInput.max = log.burnTime;
+            timeInput.value = log.burnTime;
+        }
+    }
+
+    function addFurnaceLogEntry() {
+        const typeId = document.getElementById('new-furnace-log-type').value;
+        const log = furnaceLogs.find(l => l.id === typeId);
+        if (!log) return;
+
+        const qty = Math.max(1, parseInt(document.getElementById('new-furnace-log-qty').value) || 1);
+        const remTime = Math.min(log.burnTime, Math.max(0, parseFloat(document.getElementById('new-furnace-log-time').value) || 0));
+
+        activeFurnaceEntries.push({
+            uid: nextFurnaceEntryId++,
+            logId: log.id,
+            qty: qty,
+            remTime: remTime
+        });
+
+        renderActiveFurnaceList();
+        updateAllMetallurgist();
+    }
+
+    function updateFurnaceEntry(uid, field, value) {
+        const entry = activeFurnaceEntries.find(e => e.uid === uid);
+        if (!entry) return;
+        const log = furnaceLogs.find(l => l.id === entry.logId);
+
+        if (field === 'qty') {
+            entry.qty = Math.max(0, parseInt(value) || 0);
+        } else if (field === 'remTime') {
+            entry.remTime = Math.min(log.burnTime, Math.max(0, parseFloat(value) || 0));
+        }
+
+        renderActiveFurnaceList();
+        updateAllMetallurgist();
+    }
+
+    function removeFurnaceEntry(uid) {
+        activeFurnaceEntries = activeFurnaceEntries.filter(e => e.uid !== uid);
+        renderActiveFurnaceList();
+        updateAllMetallurgist();
+    }
+
+    function clearFurnaceLogs() {
+        activeFurnaceEntries = [];
+        renderActiveFurnaceList();
+        updateAllMetallurgist();
+    }
+
+    function renderActiveFurnaceList() {
+        const listEl = document.getElementById('furnace-active-list');
+        const clearBtn = document.getElementById('btn-clear-furnace');
+
+        if (activeFurnaceEntries.length === 0) {
+            listEl.innerHTML = '<div style="color: #888; text-align: center; padding: 15px 0; font-size: 13px;">Печь пуста. Добавьте горящие поленья выше, если они есть.</div>';
+            clearBtn.classList.add('hidden');
+            return;
+        }
+
+        clearBtn.classList.remove('hidden');
+        listEl.innerHTML = activeFurnaceEntries.map(entry => {
+            const log = furnaceLogs.find(l => l.id === entry.logId);
+            const ratePerMin = log.tempGain / log.burnTime;
+            const entryGain = Math.round(entry.qty * entry.remTime * ratePerMin * 10) / 10;
+
+            return `
+                <div class="furnace-active-item">
+                    <div class="furnace-active-left">
+                        <img class="log-icon-sm" src="${log.icon}" alt="${log.name}" onerror="this.style.display='none'">
+                        <div class="furnace-active-info">
+                            <span class="furnace-active-title" title="${log.name}">${log.name}</span>
+                            <span class="furnace-active-sub">Даст: +${entryGain} °C за ${entry.remTime} мин.</span>
+                        </div>
+                    </div>
+                    <div class="furnace-active-inputs">
+                        <input type="number" value="${entry.qty}" min="0" title="Штук" onchange="updateFurnaceEntry(${entry.uid}, 'qty', this.value)">
+                        <input type="number" value="${entry.remTime}" min="0" max="${log.burnTime}" title="Осталось минут" onchange="updateFurnaceEntry(${entry.uid}, 'remTime', this.value)">
+                        <button class="btn-remove-log" title="Убрать" onclick="removeFurnaceEntry(${entry.uid})">×</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderMetallurgistCalc() {
+        const selectEl = document.getElementById('new-furnace-log-type');
+        selectEl.innerHTML = furnaceLogs.map(log => 
+            `<option value="${log.id}">${log.name} (+${log.tempGain}° / ${log.burnTime} мин.)</option>`
+        ).join('');
+        onSelectNewLogType();
+        renderActiveFurnaceList();
+
+        const targetGrid = document.getElementById('target-logs-grid');
+        targetGrid.innerHTML = furnaceLogs.map(log => `
+            <div class="log-card">
+                <div class="log-card-header">
+                    <img class="log-icon" src="${log.icon}" alt="${log.name}" onerror="this.style.display='none'">
+                    <span>${log.name}</span>
+                </div>
+                <div class="log-card-stats">
+                    Дает: +${log.tempGain} °C | Горит: ${log.burnTime} мин. (${(log.tempGain / log.burnTime).toFixed(2)} °/мин)
+                </div>
+                <div class="log-card-result">
+                    <span>Докинуть: <b id="req-qty-${log.id}" style="color: #4CAF50; font-size: 16px;">0 шт.</b></span>
+                    <span style="font-size: 12px; color: #aaa;" id="req-info-${log.id}">0 мин. → 0 °C</span>
+                </div>
+            </div>
+        `).join('');
+
+        const simTbody = document.getElementById('furnace-sim-tbody');
+        simTbody.innerHTML = furnaceLogs.map(log => `
+            <tr>
+                <td>
+                    <div class="metal-sim-log-cell">
+                        <img class="log-icon" src="${log.icon}" alt="${log.name}" onerror="this.style.display='none'">
+                        <b>${log.name}</b>
+                    </div>
+                </td>
+                <td style="color: #bbb; font-size: 13px;">+${log.tempGain} °C за ${log.burnTime} мин.</td>
+                <td>
+                    <input type="number" id="add-furnace-qty-${log.id}" value="0" min="0" oninput="updateAllMetallurgist()">
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function formatMinutes(totalMins) {
+        const mins = Math.round(totalMins);
+        if (mins < 60) return `${mins} мин.`;
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return `${mins} мин. (${h} ч. ${m} мин.)`;
+    }
+
+    function getInFurnaceTotals() {
+        let maxInTime = 0;
+        let inTempGain = 0;
+
+        activeFurnaceEntries.forEach(entry => {
+            const log = furnaceLogs.find(l => l.id === entry.logId);
+            if (log && entry.qty > 0 && entry.remTime > 0) {
+                const ratePerMin = log.tempGain / log.burnTime;
+                inTempGain += entry.qty * entry.remTime * ratePerMin;
+                if (entry.remTime > maxInTime) {
+                    maxInTime = entry.remTime;
+                }
+            }
+        });
+
+        return { maxInTime, inTempGain };
+    }
+
+    function updateAllMetallurgist() {
+        const { maxInTime, inTempGain } = getInFurnaceTotals();
+        const inTempRounded = Math.round(inTempGain * 10) / 10;
+
+        document.getElementById('sidebar-furnace-stats').innerText = `+${inTempRounded} °C (макс. ${Math.round(maxInTime)} мин.)`;
+
+        // --- БЛОК 1: Подбор топлива под целевую температуру ---
+        const currT1 = parseFloat(document.getElementById('target-curr-temp').value) || 0;
+        const goalT1 = parseFloat(document.getElementById('target-goal-temp').value) || 0;
+        const effectiveT1 = currT1 + inTempGain;
+        const remainingDiff = Math.max(0, goalT1 - effectiveT1);
+
+        document.getElementById('in-furnace-bonus-display').innerText = `+${inTempRounded} °C`;
+        document.getElementById('temp-diff-display').innerText = `${Math.round(remainingDiff * 10) / 10} °C`;
+
+        furnaceLogs.forEach(log => {
+            const needed = remainingDiff > 0 ? Math.ceil(remainingDiff / log.tempGain) : 0;
+            const addedTime = needed > 0 ? log.burnTime : 0;
+            const totalTime = Math.round(Math.max(maxInTime, addedTime));
+            const resultingTemp = Math.round((effectiveT1 + (needed * log.tempGain)) * 10) / 10;
+
+            document.getElementById(`req-qty-${log.id}`).innerText = `${needed} шт.`;
+            document.getElementById(`req-info-${log.id}`).innerText = `${totalTime} мин. → ${resultingTemp} °C`;
+        });
+
+        // --- БЛОК 2: Расчет загрузки печи (В печи + Загрузить) ---
+        const currT2 = parseFloat(document.getElementById('sim-curr-temp').value) || 0;
+        const maxT2 = parseFloat(document.getElementById('sim-max-temp').value) || 1200;
+
+        let maxAddedTime = 0;
+        let addedTempGain = 0;
+
+        furnaceLogs.forEach(log => {
+            const addQty = parseInt(document.getElementById(`add-furnace-qty-${log.id}`).value) || 0;
+            if (addQty > 0) {
+                addedTempGain += addQty * log.tempGain;
+                if (log.burnTime > maxAddedTime) {
+                    maxAddedTime = log.burnTime;
+                }
+            }
+        });
+
+        const totalBurnTime = Math.max(maxInTime, maxAddedTime);
+        const totalTempGain = inTempGain + addedTempGain;
+        const finalTemp = Math.round((currT2 + totalTempGain) * 10) / 10;
+        const gainRounded = Math.round(totalTempGain * 10) / 10;
+
+        document.getElementById('sim-total-time').innerText = formatMinutes(totalBurnTime);
+        document.getElementById('sim-temp-gain').innerText = `+${gainRounded} °C`;
+
+        const finalTempEl = document.getElementById('sim-final-temp');
+        finalTempEl.innerText = `${finalTemp} °C`;
+
+        if (finalTemp >= maxT2) {
+            finalTempEl.classList.add('temp-danger');
+            finalTempEl.innerText += ' (ПЕРЕГРЕВ!)';
+        } else {
+            finalTempEl.classList.remove('temp-danger');
+        }
+    }
+
+    // ================= ОСНОВНОЙ КАЛЬКУЛЯТОР ПРОФЕССИЙ =================
     const professions = [
         { id: 'carpenter', name: 'Плотник' },
         { id: 'artisan', name: 'Ремесленник' },
@@ -539,11 +1295,7 @@
     function toggleOpDiscount() {
         isOpDiscountActive = !isOpDiscountActive;
         const btn = document.getElementById('op-toggle-btn');
-        if (isOpDiscountActive) {
-            btn.src = 'images/A_on.png';
-        } else {
-            btn.src = 'images/A_off.png';
-        }
+        btn.src = isOpDiscountActive ? 'images/A_on.png' : 'images/A_off.png';
         updateAll();
     }
 
@@ -717,8 +1469,11 @@
         }
     }
 
+    // Инициализация обоих калькуляторов
     renderRecipes();
     updateAll();
+    renderMetallurgistCalc();
+    updateAllMetallurgist();
 </script>
 </body>
 </html>
