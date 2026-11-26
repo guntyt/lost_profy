@@ -57,7 +57,7 @@
         }
 
         .main-header {
-            max-width: 1280px;
+            max-width: 1320px;
             margin: 0 auto 20px auto;
             padding-bottom: 10px;
         }
@@ -88,7 +88,7 @@
 
         /* Плавающая панель настроек */
         .settings-card {
-            max-width: 1280px;
+            max-width: 1320px;
             margin: 0 auto 20px auto;
             background-color: #2b2b36;
             padding: 15px 20px;
@@ -138,7 +138,7 @@
         .layout-wrapper {
             display: flex;
             gap: 20px;
-            max-width: 1280px;
+            max-width: 1320px;
             margin: 0 auto;
             align-items: flex-start;
             padding-bottom: 80px;
@@ -401,7 +401,7 @@
             background: #1e1e24;
         }
         .metal-outer-wrapper {
-            max-width: 1280px;
+            max-width: 1320px;
             margin: 0 auto;
             padding-bottom: 60px;
         }
@@ -487,10 +487,11 @@
             min-width: 0;
         }
         .metal-right {
-            width: 390px;
+            width: 420px;
             flex-shrink: 0;
-            position: sticky;
-            top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
         }
         .furnace-sidebar-panel {
             background-color: #2b2b36;
@@ -498,8 +499,6 @@
             padding: 15px;
             border: 1px solid #ff9800;
             box-shadow: 0 4px 15px rgba(0,0,0,0.4);
-            max-height: calc(100vh - 40px);
-            overflow-y: auto;
         }
         .furnace-sidebar-panel h3 {
             margin: 0 0 12px 0;
@@ -567,7 +566,7 @@
             display: flex;
             flex-direction: column;
             gap: 6px;
-            max-height: 360px;
+            max-height: 240px;
             overflow-y: auto;
         }
         .furnace-active-item {
@@ -660,6 +659,171 @@
             background: #525266;
             color: #fff;
         }
+
+        /* СПРАВОЧНАЯ ПАНЕЛЬ: РАСПИСАНИЕ ЛИТЕЙНЫХ И ВИДЫ СЛИТКОВ */
+        .foundry-ref-panel {
+            background-color: #2b2b36;
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid #3f3f4e;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .foundry-ref-panel h3 {
+            margin: 0 0 10px 0;
+            color: #ffcc00;
+            text-align: center;
+            border-bottom: 1px solid #3f3f4e;
+            padding-bottom: 7px;
+            text-transform: uppercase;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+        }
+        .foundry-sched-block {
+            background: #1e1e24;
+            border-radius: 6px;
+            padding: 10px;
+            border: 1px solid #353542;
+            margin-bottom: 10px;
+        }
+        .foundry-sched-block:last-child {
+            margin-bottom: 0;
+        }
+        .foundry-sched-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #ff9800;
+            margin-bottom: 7px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .foundry-sched-coords {
+            background: #2b2b36;
+            color: #aaa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: normal;
+        }
+        .sched-table, .ingots-ref-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .sched-table th, .sched-table td {
+            padding: 5px 4px;
+            text-align: center;
+            border-bottom: 1px solid #2b2b36;
+        }
+        .sched-table th {
+            color: #999;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        .sched-table td:first-child, .sched-table th:first-child {
+            text-align: left;
+            color: #ddd;
+            font-weight: bold;
+            padding-left: 4px;
+        }
+        /* Полупрозрачный столбец текущего дня недели (по Киеву) */
+        .sched-table th.today-col {
+            background: rgba(255, 193, 7, 0.22);
+            color: #ffcc00;
+            border-radius: 4px 4px 0 0;
+            box-shadow: inset 0 2px 0 #ff9800;
+        }
+        .sched-table td.today-col {
+            background: rgba(255, 193, 7, 0.12);
+        }
+        .sched-table tbody tr:last-child td.today-col {
+            border-radius: 0 0 4px 4px;
+        }
+        .sched-num {
+            display: inline-block;
+            width: 22px;
+            height: 20px;
+            line-height: 20px;
+            background: #2b2b36;
+            color: #ffcc00;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .sched-num:hover, .sched-num.sched-num-highlight {
+            background: #ff9800;
+            color: #111;
+            transform: scale(1.15);
+            box-shadow: 0 0 8px rgba(255, 152, 0, 0.85);
+        }
+        .ingots-ref-table th {
+            background: #1e1e24;
+            color: #ffcc00;
+            font-size: 11px;
+            text-transform: uppercase;
+            padding: 7px 5px;
+            text-align: left;
+            border-bottom: 1px solid #3f3f4e;
+        }
+        .ingots-ref-table td {
+            padding: 6px 5px;
+            border-bottom: 1px dashed #3f3f4e;
+            color: #e0e0e0;
+            vertical-align: middle;
+        }
+        .ingots-ref-table tr:last-child td {
+            border-bottom: none;
+        }
+        .ingots-ref-table tr {
+            transition: background 0.15s;
+            cursor: pointer;
+        }
+        .ingots-ref-table tr:hover, .ingots-ref-table tr.ingot-highlight {
+            background: rgba(255, 152, 0, 0.22);
+        }
+        .ingots-ref-table tr:hover .ingot-num-badge,
+        .ingots-ref-table tr.ingot-highlight .ingot-num-badge {
+            background: #ff9800;
+            color: #111;
+        }
+        .ingot-num-badge {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            line-height: 20px;
+            text-align: center;
+            background: #353542;
+            color: #ffcc00;
+            font-weight: bold;
+            border-radius: 4px;
+            font-size: 11px;
+            transition: all 0.15s;
+        }
+        .ingot-name-cell {
+            font-weight: bold;
+            color: #fff;
+            white-space: nowrap;
+        }
+        .ingot-temp-cell {
+            color: #ffab40;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        .ingot-prof-cell {
+            color: #81c784;
+            font-weight: bold;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        .ingot-res-cell {
+            color: #bbb;
+            font-size: 11px;
+        }
+
         .metal-block {
             background-color: #2b2b36;
             border-radius: 8px;
@@ -706,7 +870,7 @@
         }
         .logs-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
             gap: 12px;
         }
         .log-card {
@@ -803,7 +967,7 @@
             color: #64b5f6 !important;
         }
 
-        @media (max-width: 1050px) {
+        @media (max-width: 1120px) {
             body {
                 padding-left: 20px;
                 padding-right: 20px;
@@ -983,7 +1147,7 @@
             </div>
         </div>
 
-        <!-- Правая колонка: Топливо в печи (каждое полено / закладка со своим таймером) -->
+        <!-- Правая колонка: Топливо в печи + Справочник расписания и слитков -->
         <div class="metal-right">
             <div class="furnace-sidebar-panel">
                 <h3>🔥 Топливо в печи</h3>
@@ -1006,6 +1170,30 @@
                     <b id="sidebar-furnace-stats" style="color: #ff9800;">+0 °C (макс. 0 мин.)</b>
                 </div>
                 <button id="btn-clear-furnace" class="btn-clear-furnace hidden" onclick="clearFurnaceLogs()">Очистить печь</button>
+            </div>
+
+            <!-- Справочник: Расписание литейных и Виды слитков -->
+            <div class="foundry-ref-panel">
+                <div>
+                    <h3>📅 Расписание литейных</h3>
+                    <div id="foundry-schedules-container"></div>
+                </div>
+
+                <div>
+                    <h3>🧱 Виды слитков</h3>
+                    <table class="ingots-ref-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Слиток</th>
+                                <th>T литья</th>
+                                <th>Профа</th>
+                                <th>Ресурсы</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ingots-ref-tbody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
@@ -1035,6 +1223,110 @@
             btnMetal.classList.remove('active');
             mainTitle.innerText = 'ПРОФЫ НА ЗАТЕРЯННЫХ ОСТРОВАХ';
         }
+    }
+
+    // ================= СПРАВОЧНЫЕ ДАННЫЕ: РАСПИСАНИЕ И СЛИТКИ =================
+    const foundrySchedules = [
+        {
+            name: 'I литейная',
+            coords: '7:57',
+            rows: [
+                { furnace: 'Учебная', days: [3, 2, 1, 2, 1, 2, 3] },
+                { furnace: 'Рабочая', days: [6, 5, 4, 5, 4, 4, 5] },
+                { furnace: 'Мастеров', days: [7, 9, 8, 8, 7, 8, 7] }
+            ]
+        },
+        {
+            name: 'II литейная',
+            coords: '21:56',
+            rows: [
+                { furnace: 'Учебная', days: [2, 1, 3, 1, 2, 3, 1] },
+                { furnace: 'Рабочая', days: [5, 4, 6, 4, 5, 6, 4] },
+                { furnace: 'Мастеров', days: [8, 8, 7, 9, 8, 7, 9] }
+            ]
+        }
+    ];
+
+    const ingotTypes = [
+        { id: 1, name: 'Бронза', tempRange: '800 - 900 - 1000', prof: '0+', resources: '2 медь + 2 олово' },
+        { id: 2, name: 'Железо', tempRange: '1000 - 1100 - 1200', prof: '25+', resources: '3 железо' },
+        { id: 3, name: 'Чугун', tempRange: '1200 - 1300 - 1400', prof: '45+', resources: '4 уголь + 2 железо' },
+        { id: 4, name: 'НП сталь', tempRange: '1500 - 1600 - 1700', prof: '65+', resources: '3 уголь + 3 железо' },
+        { id: 5, name: 'Платина', tempRange: '1900 - 2000 - 2100', prof: '80+', resources: '3 платина' },
+        { id: 6, name: 'ВК сталь', tempRange: '1700 - 1800 - 1900', prof: '95+', resources: '1 Чугун' },
+        { id: 7, name: 'Мифрил', tempRange: '2000 - 2100 - 2200', prof: '110+', resources: '3 мифрил' },
+        { id: 8, name: 'Адамант', tempRange: '2200 - 2300 - 2400', prof: '120+', resources: '3 адамантин' },
+        { id: 9, name: 'Платинистая', tempRange: '1800 - 1900 - 2000', prof: '130+', resources: '1 Платина + 1 НП сталь' }
+    ];
+
+    // Индекс дня недели в часовом поясе Киева: 0 = Пн, ..., 6 = Вс
+    function getKyivDayIndex() {
+        try {
+            const weekdayShort = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Europe/Kyiv',
+                weekday: 'short'
+            }).format(new Date());
+            const map = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+            if (weekdayShort in map) return map[weekdayShort];
+        } catch (e) {}
+        return (new Date().getDay() + 6) % 7;
+    }
+
+    // Двусторонняя подсветка: строка слитка <-> все его номера в расписании
+    function highlightIngotPair(ingotId, isActive) {
+        const row = document.getElementById(`ingot-ref-row-${ingotId}`);
+        if (row) {
+            row.classList.toggle('ingot-highlight', isActive);
+        }
+        document.querySelectorAll(`.sched-num[data-ingot-id="${ingotId}"]`).forEach(badge => {
+            badge.classList.toggle('sched-num-highlight', isActive);
+        });
+    }
+
+    function renderFoundryReference() {
+        const todayIdx = getKyivDayIndex();
+        const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+        const schedContainer = document.getElementById('foundry-schedules-container');
+        schedContainer.innerHTML = foundrySchedules.map(f => `
+            <div class="foundry-sched-block">
+                <div class="foundry-sched-title">
+                    <span>🏭 ${f.name}</span>
+                    <span class="foundry-sched-coords">${f.coords}</span>
+                </div>
+                <table class="sched-table">
+                    <thead>
+                        <tr>
+                            <th>Печь</th>
+                            ${dayNames.map((d, idx) => `<th class="${idx === todayIdx ? 'today-col' : ''}" title="${idx === todayIdx ? 'Сегодня (Киев)' : ''}">${d}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${f.rows.map(r => `
+                            <tr>
+                                <td>${r.furnace}</td>
+                                ${r.days.map((num, idx) => {
+                                    const ingot = ingotTypes.find(i => i.id === num);
+                                    const titleText = ingot ? `${ingot.name} (${ingot.tempRange}°C, профа ${ingot.prof})` : '';
+                                    return `<td class="${idx === todayIdx ? 'today-col' : ''}"><span class="sched-num" data-ingot-id="${num}" title="${titleText}" onmouseenter="highlightIngotPair(${num}, true)" onmouseleave="highlightIngotPair(${num}, false)">${num}</span></td>`;
+                                }).join('')}
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `).join('');
+
+        const ingotsTbody = document.getElementById('ingots-ref-tbody');
+        ingotsTbody.innerHTML = ingotTypes.map(ing => `
+            <tr id="ingot-ref-row-${ing.id}" onmouseenter="highlightIngotPair(${ing.id}, true)" onmouseleave="highlightIngotPair(${ing.id}, false)">
+                <td><span class="ingot-num-badge">${ing.id}</span></td>
+                <td class="ingot-name-cell">${ing.name}</td>
+                <td class="ingot-temp-cell">${ing.tempRange}</td>
+                <td class="ingot-prof-cell">${ing.prof}</td>
+                <td class="ingot-res-cell">${ing.resources}</td>
+            </tr>
+        `).join('');
     }
 
     // ================= ТИПЫ ПЕЧЕЙ (ИЗ СТАТЬИ) =================
@@ -1176,6 +1468,7 @@
 
     function renderMetallurgistCalc() {
         renderFurnaceTabs();
+        renderFoundryReference();
 
         const selectEl = document.getElementById('new-furnace-log-type');
         selectEl.innerHTML = furnaceLogs.map(log => 
@@ -1226,10 +1519,6 @@
         return `${mins} мин. (${h} ч. ${m} мин.)`;
     }
 
-    /**
-     * Точная симуляция нагрева и пассивного остывания печи по интервалам сгорания поленьев.
-     * Формула остывания: T(t) = T0 * 2^(-t / coolingHalfTime).
-     */
     function simulateFurnaceBurn(startTemp, extraBatches, useCooling, coolingHalfTime) {
         const batches = [];
 
@@ -1263,7 +1552,6 @@
         const totalTime = Math.max(...batches.map(b => b.duration));
         const rawHeatAdded = batches.reduce((sum, b) => sum + b.totalHeat, 0);
 
-        // Собираем уникальные временные точки окончания горения закладок
         const timePoints = Array.from(new Set([0, ...batches.map(b => b.duration)])).sort((a, b) => a - b);
 
         let T = startTemp;
@@ -1276,7 +1564,6 @@
             const dt = t1 - t0;
             if (dt <= 0) continue;
 
-            // Суммарная скорость нагрева от поленьев, активных на интервале [t0, t1]
             let R = 0;
             for (const b of batches) {
                 if (b.duration > t0) {
@@ -1312,7 +1599,6 @@
         const useCooling = document.getElementById('use-passive-cooling').checked;
         const coolingHalfTime = furnace.coolingHalfTime;
 
-        // Вклад только от дров, уже лежащих в печи
         const inFurnaceOnly = simulateFurnaceBurn(0, [], false, coolingHalfTime);
         const inTempRounded = Math.round(inFurnaceOnly.rawHeatAdded * 10) / 10;
         document.getElementById('sidebar-furnace-stats').innerText = `+${inTempRounded} °C (макс. ${Math.round(inFurnaceOnly.totalTime)} мин.)`;
@@ -1329,7 +1615,6 @@
             let bestSim = baseSim1;
 
             if (baseSim1.peakTemp < goalT1) {
-                // Подбираем минимальное количество поленьев с учётом остывания и дров в печи
                 for (let n = 1; n <= 500; n++) {
                     const sim = simulateFurnaceBurn(
                         currT1,
