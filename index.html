@@ -2414,49 +2414,49 @@
         const ACHIEVEMENTS = [
             {
                 id: '5min',
-                icon: '5min.png',
+                icon: 'ach-1.png',
                 name: 'Морские скорострелы',
                 condition: 'Одолеть Кракена меньше чем за 5 минут',
                 bonus: '+50%'
             },
             {
                 id: 'nodead',
-                icon: 'nodead.png',
+                icon: 'ach-2.png',
                 name: 'Все против одного',
                 condition: 'Закончить сражение без единой гибели среди игроков',
                 bonus: '+1000%'
             },
             {
                 id: '100blago',
-                icon: '100blago.png',
+                icon: 'ach-3.png',
                 name: 'Святые угодники',
                 condition: 'Получить на всех участников не менее 100 благословений за сражение',
                 bonus: '+100%'
             },
             {
                 id: '400',
-                icon: '400.png',
+                icon: 'ach-4.png',
                 name: 'С миру по нитке',
                 condition: 'Собрать в одном сражении больше 400 участников',
                 bonus: '+100%'
             },
             {
                 id: '30',
-                icon: '30.png',
+                icon: 'ach-5.png',
                 name: 'Один в поле',
                 condition: 'Одолеть Кракена составом меньше 30 участников',
                 bonus: '+30%'
             },
             {
                 id: 'blind',
-                icon: 'blind.png',
+                icon: 'ach-6.png',
                 name: 'Слепота',
                 condition: 'Провести все сражение без свитков',
                 bonus: '+300%'
             },
             {
                 id: 'amnesy',
-                icon: 'amnesy.png',
+                icon: 'ach-7.png',
                 name: 'Амнезия',
                 condition: 'Провести все сражение без приемов. Магические стрелы использовать можно',
                 bonus: '+500%'
@@ -2473,6 +2473,7 @@
         let rawResults = [];
         let seenKeys = new Set();
         let krakenInfo = [];
+        let eventAchIcons = new Set();
         let battleMetrics = {
             hasDeaths: false,
             playerIds: new Set(),
@@ -2554,7 +2555,16 @@
                 }
             }
 
-            return { battleIds: [...map.keys()], krakenInfo: info };
+            const achIcons = new Set();
+            for (const img of doc.querySelectorAll('img')) {
+                const imgSrc = (img.getAttribute('src') || '').toLowerCase();
+                const m = imgSrc.match(/(?:^|[\/])(ach-[1-7]\.png)(?:[?#]|$)/i);
+                if (m) {
+                    achIcons.add(m[1].toLowerCase());
+                }
+            }
+
+            return { battleIds: [...map.keys()], krakenInfo: info, achIcons };
         }
 
         function parseDurationToSeconds(durStr) {
@@ -2575,63 +2585,20 @@
         }
 
         function evaluateAchievements() {
-            const hasScannedAny = meta.pagesScanned > 0;
-            const infoMap = new Map(krakenInfo.map(i => [i.label, i.value]));
+            const hasScannedAny = meta.pagesScanned > 0 || eventAchIcons.size > 0;
+            const result = {};
 
-            // 1. Морские скорострелы (< 5 минут)
-            let speedUnlocked = false;
-            let speedNote = 'Нет данных о длительности';
-            const durText = infoMap.get('Продолжительность') || '';
-            const secs = parseDurationToSeconds(durText);
-            if (secs !== null) {
-                speedUnlocked = secs < 300;
-                speedNote = `Длительность: ${durText}`;
+            for (const ach of ACHIEVEMENTS) {
+                const presentInEvent = eventAchIcons.has(ach.icon.toLowerCase());
+                result[ach.id] = {
+                    unlocked: presentInEvent,
+                    note: presentInEvent
+                        ? `Найдено на странице события (${ach.icon})`
+                        : (hasScannedAny ? `Нет ${ach.icon} на странице события` : 'Ожидает проверки события')
+                };
             }
 
-            // 2. Все против одного (без гибели игроков)
-            const noDeadUnlocked = hasScannedAny && !battleMetrics.hasDeaths;
-            const noDeadNote = !hasScannedAny ? 'Ожидает сканирования' : (battleMetrics.hasDeaths ? 'Зафиксирована гибель игрока' : 'Гибелей игроков не найдено');
-
-            // 3. Святые угодники (>= 100 благословений за сражение)
-            const blessTotal = rawResults.filter(r => isBless(r.category)).length;
-            const blessUnlocked = hasScannedAny && blessTotal >= 100;
-            const blessNote = `Благословений: ${blessTotal} / 100`;
-
-            // Число участников
-            let participantsCount = null;
-            const partText = infoMap.get('Участников') || '';
-            const partMatch = partText.match(/\d[\d\s]*/);
-            if (partMatch) {
-                participantsCount = Number(partMatch[0].replace(/\s+/g, ''));
-            } else if (battleMetrics.playerIds.size > 0) {
-                participantsCount = battleMetrics.playerIds.size;
-            }
-
-            // 4. С миру по нитке (> 400 участников)
-            const u400Unlocked = participantsCount !== null && participantsCount > 400;
-            const u400Note = participantsCount !== null ? `Участников: ${participantsCount} (нужно > 400)` : 'Нет данных об участниках';
-
-            // 5. Один в поле (< 30 участников)
-            const u30Unlocked = participantsCount !== null && participantsCount > 0 && participantsCount < 30;
-            const u30Note = participantsCount !== null ? `Участников: ${participantsCount} (нужно < 30)` : 'Нет данных об участниках';
-
-            // 6. Слепота (без свитков)
-            const blindUnlocked = hasScannedAny && !battleMetrics.hasScrolls;
-            const blindNote = !hasScannedAny ? 'Ожидает сканирования' : (battleMetrics.hasScrolls ? 'Использовались свитки' : 'Свитков не зафиксировано');
-
-            // 7. Амнезия (без приёмов; магические стрелы разрешены)
-            const amnesyUnlocked = hasScannedAny && !battleMetrics.hasRealSpells;
-            const amnesyNote = !hasScannedAny ? 'Ожидает сканирования' : (battleMetrics.hasRealSpells ? 'Использовались приёмы' : 'Приёмов не зафиксировано (стрелы разрешены)');
-
-            return {
-                '5min': { unlocked: speedUnlocked, note: speedNote },
-                'nodead': { unlocked: noDeadUnlocked, note: noDeadNote },
-                '100blago': { unlocked: blessUnlocked, note: blessNote },
-                '400': { unlocked: u400Unlocked, note: u400Note },
-                '30': { unlocked: u30Unlocked, note: u30Note },
-                'blind': { unlocked: blindUnlocked, note: blindNote },
-                'amnesy': { unlocked: amnesyUnlocked, note: amnesyNote }
-            };
+            return result;
         }
 
         function renderAchievements() {
@@ -3085,6 +3052,7 @@
             rawResults = [];
             seenKeys = new Set();
             krakenInfo = [];
+            eventAchIcons = new Set();
             battleMetrics = {
                 hasDeaths: false,
                 playerIds: new Set(),
@@ -3120,6 +3088,7 @@
                     const parsedEvent = parseEventPage(eventHtml);
                     battleIds = parsedEvent.battleIds;
                     krakenInfo = parsedEvent.krakenInfo;
+                    eventAchIcons = parsedEvent.achIcons || new Set();
                     renderKrakenInfo();
                 }
 
