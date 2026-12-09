@@ -1060,6 +1060,98 @@
             font-size: 12.5px;
         }
 
+        /* Горизонтальная линейка ачивок */
+        .krk-ach-title {
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 10px;
+            color: #ffcc00;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .krk-ach-row {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            gap: 12px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+        .krk-ach-item {
+            position: relative;
+            flex: 0 0 auto;
+            width: 68px;
+            height: 68px;
+            border-radius: 10px;
+            background: #1e1e24;
+            border: 2px solid #3f3f4e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: help;
+            transition: all 0.2s ease;
+        }
+        .krk-ach-item.is-locked {
+            opacity: 0.35;
+            filter: grayscale(100%);
+            border-color: #3f3f4e;
+            box-shadow: none;
+        }
+        .krk-ach-item.is-unlocked {
+            opacity: 1;
+            filter: grayscale(0%);
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.14);
+            box-shadow: 0 0 16px rgba(76, 175, 80, 0.55), inset 0 0 8px rgba(255, 204, 0, 0.25);
+            transform: translateY(-2px);
+        }
+        .krk-ach-item img {
+            width: 58px;
+            height: 58px;
+            object-fit: contain;
+            border-radius: 6px;
+            display: block;
+        }
+        .krk-ach-fallback {
+            font-size: 10px;
+            font-weight: bold;
+            text-align: center;
+            color: #ccc;
+            padding: 4px;
+            line-height: 1.15;
+        }
+        .krk-ach-tooltip {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            width: 280px;
+            background: #141418;
+            color: #f5f5f5;
+            border: 1px solid #ffcc00;
+            border-radius: 8px;
+            padding: 10px 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.75);
+            font-size: 12.5px;
+            line-height: 1.4;
+            pointer-events: none;
+        }
+        .krk-ach-tooltip-head {
+            font-weight: bold;
+            color: #ffcc00;
+            font-size: 13.5px;
+            margin-bottom: 4px;
+        }
+        .krk-ach-tooltip-cond {
+            color: #e2e8f0;
+            margin-bottom: 5px;
+        }
+        .krk-ach-tooltip-meta {
+            font-size: 11.5px;
+            color: #94a3b8;
+        }
+        .krk-ach-tooltip-meta b.ok { color: #69f0ae; }
+        .krk-ach-tooltip-meta b.no { color: #ff8a80; }
+
         .krk-info-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -1469,6 +1561,12 @@
         </details>
     </div>
 
+    <!-- Горизонтальная панель ачивок -->
+    <div id="krk-ach-card" class="krk-card">
+        <div class="krk-ach-title">🏆 Условия и достижения сражения</div>
+        <div id="krk-ach-row" class="krk-ach-row"></div>
+    </div>
+
     <div id="krk-info-card" class="krk-card hidden">
         <div style="font-weight:bold; font-size:14px; margin-bottom:10px; color:#ffcc00; text-transform:uppercase;">Статистика сражений с Кракеном</div>
         <div id="krk-info-grid" class="krk-info-grid"></div>
@@ -1499,7 +1597,7 @@
             <label class="krk-chk krk-chk-green"><input type="checkbox" class="krk-cat" value="Благословение" checked> Благословение</label>
             <label class="krk-chk krk-chk-blue"><input type="checkbox" class="krk-cat" value="Зелье / Хил" checked> Зелье / Хил</label>
             <label class="krk-chk krk-chk-blue"><input type="checkbox" class="krk-cat" value="Призыв" checked> Призыв</label>
-            <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Мана / Энергия" checked> Мана / Энергия</label>
+            <label class="krk-chk krk-chk-blue"><input type="checkbox" class="krk-cat" value="Мана / Энергия" checked> Мана / Энергия</label>
             <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Приём" checked> Приём</label>
             <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Свиток (урон)" checked> Свиток (урон)</label>
             <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Свиток" checked> Свиток</label>
@@ -1509,6 +1607,8 @@
         <div id="krk-output" class="krk-scroll"><div class="krk-empty">Здесь появится список персонажей и их действий.</div></div>
     </div>
 </div>
+
+<div id="krk-ach-tooltip" class="krk-ach-tooltip"></div>
 
 <script>
     let isOpDiscountActive = false;
@@ -2282,16 +2382,68 @@
         }
     }
 
-    // ================= СКАНЕР КРАКЕНА (CLOUDFLARE PROXY + ПРЯМОЙ XML ПАРСЕР) =================
+    // ================= СКАНЕР КРАКЕНА (CLOUDFLARE PROXY + XML ПАРСЕР + АЧИВКИ) =================
     (() => {
         const $ = id => document.getElementById(id);
         const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
         const clean = s => String(s ?? '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
         const isMob = s => /^(?:Щупальце Кракена|Кракен)$/i.test(s);
         const isBless = cat => cat === 'Благословение';
-        const isAllowed = cat => cat === 'Зелье / Хил' || cat === 'Призыв';
+        const isAllowed = cat => cat === 'Зелье / Хил' || cat === 'Призыв' || cat === 'Мана / Энергия';
         const isViolation = cat => !isBless(cat) && !isAllowed(cat);
         const tagCls = cat => isBless(cat) ? 'krk-tag-bless' : (isAllowed(cat) ? 'krk-tag-allowed' : 'krk-tag-viol');
+
+        const ACHIEVEMENTS = [
+            {
+                id: '5min',
+                icon: '5min.png',
+                name: 'Морские скорострелы',
+                condition: 'Одолеть Кракена меньше чем за 5 минут',
+                bonus: '+50%'
+            },
+            {
+                id: 'nodead',
+                icon: 'nodead.png',
+                name: 'Все против одного',
+                condition: 'Закончить сражение без единой гибели среди игроков',
+                bonus: '+100%'
+            },
+            {
+                id: '100blago',
+                icon: '100blago.png',
+                name: 'Святые угодники',
+                condition: 'Получить на всех участников не менее 100 благословений за сражение',
+                bonus: '+100%'
+            },
+            {
+                id: '400',
+                icon: '400.png',
+                name: 'С миру по нитке',
+                condition: 'Собрать в одном сражении больше 400 участников',
+                bonus: '+100%'
+            },
+            {
+                id: '30',
+                icon: '30.png',
+                name: 'Один в поле',
+                condition: 'Одолеть Кракена составом меньше 30 участников',
+                bonus: '+30%'
+            },
+            {
+                id: 'blind',
+                icon: 'blind.png',
+                name: 'Слепота',
+                condition: 'Провести все сражение без свитков',
+                bonus: '+300%'
+            },
+            {
+                id: 'amnesy',
+                icon: 'amnesy.png',
+                name: 'Амнезия',
+                condition: 'Провести все сражение без приемов. Магические стрелы использовать можно',
+                bonus: '+500%'
+            }
+        ];
 
         const DEFAULT_PROXY = 'https://kraken-proxy.guntyt.workers.dev';
         try { localStorage.removeItem('kraken_api_url'); } catch (e) {}
@@ -2303,11 +2455,19 @@
         let rawResults = [];
         let seenKeys = new Set();
         let krakenInfo = [];
+        let battleMetrics = {
+            hasDeaths: false,
+            playerIds: new Set(),
+            hasScrolls: false,
+            hasRealSpells: false
+        };
         let meta = { doneBattles: 0, totalBattles: 0, pagesScanned: 0, elapsed: 0 };
         let tab = 'sum';
         let debugSaved = false;
 
-        const classify = (iconCls, text) => {
+        const isMagicArrow = (name) => /^(?:каменная|воздушная|огненная|ледяная|водная|земляная|молниеносная)?\s*стрела(?:\s*\[\d+\])?$/i.test(clean(name));
+
+        const classify = (iconCls, text, isArrow = false) => {
             if (/успешно благословил|благословил/i.test(text)) return 'Благословение';
             if (/призыв|призв/i.test(text)) return 'Призыв';
             if (iconCls.includes('potion') || /жизни:\s*\+|исцел|лечен|хил|воскреш/i.test(text)) {
@@ -2320,7 +2480,7 @@
                 if (/жизни:\s*-/i.test(text)) return 'Свиток (урон)';
                 return 'Свиток';
             }
-            if (iconCls.includes('spell') || /\[\d+\]/.test(text)) {
+            if (!isArrow && (iconCls.includes('spell') || /\[\d+\]/.test(text))) {
                 return 'Приём';
             }
             return 'Нарушение / Прочее';
@@ -2373,6 +2533,139 @@
             return { battleIds: [...map.keys()], krakenInfo: info };
         }
 
+        function parseDurationToSeconds(durStr) {
+            if (!durStr) return null;
+            let total = 0;
+            const h = durStr.match(/(\d+)\s*(?:ч|час|часа|часов)/i);
+            const m = durStr.match(/(\d+)\s*(?:м|мин|минута|минуты|минут)/i);
+            const s = durStr.match(/(\d+)\s*(?:с|сек|секунда|секунды|секунд)/i);
+            if (h) total += Number(h[1]) * 3600;
+            if (m) total += Number(m[1]) * 60;
+            if (s) total += Number(s[1]);
+            if (h || m || s) return total;
+
+            const parts = durStr.match(/\d+/g);
+            if (parts && parts.length === 2) return Number(parts[0]) * 60 + Number(parts[1]);
+            if (parts && parts.length === 3) return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2]);
+            return null;
+        }
+
+        function evaluateAchievements() {
+            const hasScannedAny = meta.pagesScanned > 0;
+            const infoMap = new Map(krakenInfo.map(i => [i.label, i.value]));
+
+            // 1. Морские скорострелы (< 5 минут)
+            let speedUnlocked = false;
+            let speedNote = 'Нет данных о длительности';
+            const durText = infoMap.get('Продолжительность') || '';
+            const secs = parseDurationToSeconds(durText);
+            if (secs !== null) {
+                speedUnlocked = secs < 300;
+                speedNote = `Длительность: ${durText}`;
+            }
+
+            // 2. Все против одного (без гибели игроков)
+            const noDeadUnlocked = hasScannedAny && !battleMetrics.hasDeaths;
+            const noDeadNote = !hasScannedAny ? 'Ожидает сканирования' : (battleMetrics.hasDeaths ? 'Зафиксирована гибель игрока' : 'Гибелей игроков не найдено');
+
+            // 3. Святые угодники (>= 100 благословений за сражение)
+            const blessTotal = rawResults.filter(r => isBless(r.category)).length;
+            const blessUnlocked = hasScannedAny && blessTotal >= 100;
+            const blessNote = `Благословений: ${blessTotal} / 100`;
+
+            // Число участников
+            let participantsCount = null;
+            const partText = infoMap.get('Участников') || '';
+            const partMatch = partText.match(/\d[\d\s]*/);
+            if (partMatch) {
+                participantsCount = Number(partMatch[0].replace(/\s+/g, ''));
+            } else if (battleMetrics.playerIds.size > 0) {
+                participantsCount = battleMetrics.playerIds.size;
+            }
+
+            // 4. С миру по нитке (> 400 участников)
+            const u400Unlocked = participantsCount !== null && participantsCount > 400;
+            const u400Note = participantsCount !== null ? `Участников: ${participantsCount} (нужно > 400)` : 'Нет данных об участниках';
+
+            // 5. Один в поле (< 30 участников)
+            const u30Unlocked = participantsCount !== null && participantsCount > 0 && participantsCount < 30;
+            const u30Note = participantsCount !== null ? `Участников: ${participantsCount} (нужно < 30)` : 'Нет данных об участниках';
+
+            // 6. Слепота (без свитков)
+            const blindUnlocked = hasScannedAny && !battleMetrics.hasScrolls;
+            const blindNote = !hasScannedAny ? 'Ожидает сканирования' : (battleMetrics.hasScrolls ? 'Использовались свитки' : 'Свитков не зафиксировано');
+
+            // 7. Амнезия (без приёмов; магические стрелы разрешены)
+            const amnesyUnlocked = hasScannedAny && !battleMetrics.hasRealSpells;
+            const amnesyNote = !hasScannedAny ? 'Ожидает сканирования' : (battleMetrics.hasRealSpells ? 'Использовались приёмы' : 'Приёмов не зафиксировано (стрелы разрешены)');
+
+            return {
+                '5min': { unlocked: speedUnlocked, note: speedNote },
+                'nodead': { unlocked: noDeadUnlocked, note: noDeadNote },
+                '100blago': { unlocked: blessUnlocked, note: blessNote },
+                '400': { unlocked: u400Unlocked, note: u400Note },
+                '30': { unlocked: u30Unlocked, note: u30Note },
+                'blind': { unlocked: blindUnlocked, note: blindNote },
+                'amnesy': { unlocked: amnesyUnlocked, note: amnesyNote }
+            };
+        }
+
+        function renderAchievements() {
+            const evalMap = evaluateAchievements();
+            const rowEl = $('krk-ach-row');
+
+            rowEl.innerHTML = ACHIEVEMENTS.map(ach => {
+                const st = evalMap[ach.id] || { unlocked: false, note: '' };
+                const stateCls = st.unlocked ? 'is-unlocked' : 'is-locked';
+                return `
+                    <div class="krk-ach-item ${stateCls}" data-ach-id="${ach.id}">
+                        <img src="images/${ach.icon}" alt="${esc(ach.name)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <span class="krk-ach-fallback" style="display:none;">${esc(ach.name)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            const tooltipEl = $('krk-ach-tooltip');
+            rowEl.querySelectorAll('.krk-ach-item').forEach(item => {
+                const achId = item.getAttribute('data-ach-id');
+                const ach = ACHIEVEMENTS.find(a => a.id === achId);
+                if (!ach) return;
+
+                item.addEventListener('mouseenter', (e) => {
+                    const st = evaluateAchievements()[ach.id] || { unlocked: false, note: '' };
+                    tooltipEl.innerHTML = `
+                        <div class="krk-ach-tooltip-head">${esc(ach.name)} (${esc(ach.bonus)})</div>
+                        <div class="krk-ach-tooltip-cond">${esc(ach.condition)}</div>
+                        <div class="krk-ach-tooltip-meta">
+                            Статус: <b class="${st.unlocked ? 'ok' : 'no'}">${st.unlocked ? 'Выполнено' : 'Не выполнено'}</b> — ${esc(st.note)}
+                        </div>
+                    `;
+                    tooltipEl.style.display = 'block';
+                    moveTooltip(e);
+                });
+
+                item.addEventListener('mousemove', moveTooltip);
+
+                item.addEventListener('mouseleave', () => {
+                    tooltipEl.style.display = 'none';
+                });
+            });
+        }
+
+        function moveTooltip(e) {
+            const tooltipEl = $('krk-ach-tooltip');
+            if (tooltipEl.style.display !== 'block') return;
+            const pad = 14;
+            const w = tooltipEl.offsetWidth || 280;
+            const h = tooltipEl.offsetHeight || 90;
+            let left = e.clientX + pad;
+            let top = e.clientY + pad;
+            if (left + w > window.innerWidth - 10) left = Math.max(10, e.clientX - w - pad);
+            if (top + h > window.innerHeight - 10) top = Math.max(10, e.clientY - h - pad);
+            tooltipEl.style.left = `${left}px`;
+            tooltipEl.style.top = `${top}px`;
+        }
+
         function parseBattleXml(rawText, battleId, pageNum) {
             const items = [];
             let maxPage = 1;
@@ -2384,6 +2677,31 @@
 
             if (root.querySelector('finish, win, end_battle')) {
                 isLastPage = true;
+            }
+
+            // Собираем ID игроков из <start><player .../></start> для оценки численности
+            for (const pl of root.querySelectorAll('start player')) {
+                const pid = pl.getAttribute('id') || pl.getAttribute('name');
+                const team = pl.getAttribute('t');
+                if (pid && team !== '2') {
+                    battleMetrics.playerIds.add(pid);
+                }
+            }
+
+            // Проверяем гибель игроков в бою
+            if (root.querySelector('dead, death')) {
+                for (const dEl of root.querySelectorAll('dead, death')) {
+                    const pAttr = dEl.getAttribute('p1') || dEl.getAttribute('p') || dEl.getAttribute('name') || dEl.textContent || '';
+                    const pName = clean(pAttr.split(';')[0]);
+                    if (pName && !isMob(pName)) {
+                        battleMetrics.hasDeaths = true;
+                    }
+                }
+            }
+            for (const att of root.querySelectorAll('attack')) {
+                if (att.getAttribute('dead') === '1' || att.getAttribute('kill') === '1') {
+                    battleMetrics.hasDeaths = true;
+                }
             }
 
             for (const el of [root, ...root.querySelectorAll('pages, page, pager, nav')]) {
@@ -2420,7 +2738,12 @@
 
                 if (skipTags.has(tag)) continue;
 
-                if (tag === 'spell' && el.getAttribute('type') === '0') continue;
+                const itemName = clean(el.getAttribute('name') || el.getAttribute('title') || el.getAttribute('text') || '');
+                const iconHint = `${tag} ${el.getAttribute('img') || ''} ${el.getAttribute('class') || ''}`;
+                const isArrow = (tag === 'spell' && el.getAttribute('type') === '0') || isMagicArrow(itemName);
+
+                // Базовые магические стрелы (type="0") — не считаются нарушением и приёмом
+                if (isArrow) continue;
 
                 const parentLog = el.closest('log');
                 const actorRaw = el.getAttribute('p1') || el.getAttribute('actor') || el.getAttribute('from') ||
@@ -2434,7 +2757,6 @@
                                   (parentLog ? parentLog.getAttribute('p2') : '');
                 const target = parseName(targetRaw);
 
-                const itemName = clean(el.getAttribute('name') || el.getAttribute('title') || el.getAttribute('text') || '');
                 const hpRaw = clean((el.getAttribute('hp') || '').split(';')[0]);
                 const maRaw = clean((el.getAttribute('ma') || el.getAttribute('mana') || '').split(';')[0]);
                 const enRaw = clean((el.getAttribute('en') || el.getAttribute('energy') || '').split(';')[0]);
@@ -2473,8 +2795,14 @@
 
                 if (/вмешался в бой/i.test(action)) continue;
 
-                const iconHint = `${tag} ${el.getAttribute('img') || ''} ${el.getAttribute('class') || ''}`;
-                const category = classify(iconHint, action);
+                const category = classify(iconHint, action, isArrow);
+
+                if (category === 'Свиток' || category === 'Свиток (урон)') {
+                    battleMetrics.hasScrolls = true;
+                }
+                if (category === 'Приём') {
+                    battleMetrics.hasRealSpells = true;
+                }
 
                 items.push({
                     battleId,
@@ -2588,6 +2916,8 @@
             $('krk-txt-btn').disabled = !rows.length;
             $('krk-csv-btn').disabled = !rows.length;
 
+            renderAchievements();
+
             if (!rows.length) {
                 $('krk-output').innerHTML = '<div class="krk-empty">Совпадений пока нет.</div>';
                 return;
@@ -2635,6 +2965,11 @@
             const blessCount = rows.filter(r => isBless(r.category)).length;
             const allowedCount = rows.filter(r => isAllowed(r.category)).length;
             const violCount = rows.filter(r => isViolation(r.category)).length;
+            const evalMap = evaluateAchievements();
+            const achLines = [
+                '=== АЧИВКИ СРАЖЕНИЯ ===',
+                ...ACHIEVEMENTS.map(a => `${a.name} (${a.bonus}): ${evalMap[a.id]?.unlocked ? 'ВЫПОЛНЕНО' : 'не выполнено'} — ${a.condition}`)
+            ];
             const krakenHeader = krakenInfo.length
                 ? ['=== СТАТИСТИКА КРАКЕНА ===', ...krakenInfo.map(k => `${k.label}: ${k.value}`), '']
                 : [];
@@ -2642,6 +2977,8 @@
             return [
                 `Ссылка: ${$('krk-url-input').value.trim()}`,
                 ...krakenHeader,
+                ...achLines,
+                '',
                 `Боёв: ${meta.doneBattles}/${meta.totalBattles} | Страниц: ${meta.pagesScanned} | Время: ${meta.elapsed} с`,
                 `Нарушений: ${violCount} | Разрешено: ${allowedCount} | Благословений: ${blessCount} | Персонажей: ${summary.length}`,
                 '',
@@ -2672,6 +3009,12 @@
             rawResults = [];
             seenKeys = new Set();
             krakenInfo = [];
+            battleMetrics = {
+                hasDeaths: false,
+                playerIds: new Set(),
+                hasScrolls: false,
+                hasRealSpells: false
+            };
             meta = { doneBattles: 0, totalBattles: 0, pagesScanned: 0, elapsed: 0 };
 
             $('krk-bar').style.width = '0%';
@@ -2815,6 +3158,8 @@
         };
         $('krk-txt-btn').onclick = () => download(formatTxt(), `kraken_report_${Date.now()}.txt`, 'text/plain;charset=utf-8');
         $('krk-csv-btn').onclick = () => download(formatCsv(), `kraken_report_${Date.now()}.csv`, 'text/csv;charset=utf-8');
+
+        renderAchievements();
     })();
 
     // Инициализация калькуляторов
