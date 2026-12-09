@@ -2415,6 +2415,7 @@
             {
                 id: '5min',
                 icon: 'ach-1.png',
+                legacyIcon: '5min.png',
                 name: 'Морские скорострелы',
                 condition: 'Одолеть Кракена меньше чем за 5 минут',
                 bonus: '+50%'
@@ -2422,6 +2423,7 @@
             {
                 id: 'nodead',
                 icon: 'ach-2.png',
+                legacyIcon: 'nodead.png',
                 name: 'Все против одного',
                 condition: 'Закончить сражение без единой гибели среди игроков',
                 bonus: '+1000%'
@@ -2429,6 +2431,7 @@
             {
                 id: '100blago',
                 icon: 'ach-3.png',
+                legacyIcon: '100blago.png',
                 name: 'Святые угодники',
                 condition: 'Получить на всех участников не менее 100 благословений за сражение',
                 bonus: '+100%'
@@ -2436,6 +2439,7 @@
             {
                 id: '400',
                 icon: 'ach-4.png',
+                legacyIcon: '400.png',
                 name: 'С миру по нитке',
                 condition: 'Собрать в одном сражении больше 400 участников',
                 bonus: '+100%'
@@ -2443,6 +2447,7 @@
             {
                 id: '30',
                 icon: 'ach-5.png',
+                legacyIcon: '30.png',
                 name: 'Один в поле',
                 condition: 'Одолеть Кракена составом меньше 30 участников',
                 bonus: '+30%'
@@ -2450,6 +2455,7 @@
             {
                 id: 'blind',
                 icon: 'ach-6.png',
+                legacyIcon: 'blind.png',
                 name: 'Слепота',
                 condition: 'Провести все сражение без свитков',
                 bonus: '+300%'
@@ -2457,6 +2463,7 @@
             {
                 id: 'amnesy',
                 icon: 'ach-7.png',
+                legacyIcon: 'amnesy.png',
                 name: 'Амнезия',
                 condition: 'Провести все сражение без приемов. Магические стрелы использовать можно',
                 bonus: '+500%'
@@ -2610,7 +2617,7 @@
                 const stateCls = st.unlocked ? 'is-unlocked' : 'is-locked';
                 return `
                     <div class="krk-ach-item ${stateCls}" data-ach-id="${ach.id}">
-                        <img src="images/${ach.icon}" alt="${esc(ach.name)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <img src="images/${ach.icon}" alt="${esc(ach.name)}" data-legacy="images/${ach.legacyIcon}" onerror="if(!this.dataset.triedLegacy){this.dataset.triedLegacy='1';this.src=this.dataset.legacy;}else{this.style.display='none';this.nextElementSibling.style.display='block';}">
                         <span class="krk-ach-fallback" style="display:none;">${esc(ach.name)}</span>
                     </div>
                 `;
