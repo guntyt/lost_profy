@@ -11,7 +11,7 @@
             color: #f5f5f5;
             margin: 0;
             padding: 20px;
-            padding-left: 155px;
+            padding-left: 220px;
             padding-right: 90px;
         }
         
@@ -38,6 +38,8 @@
             align-items: center;
             justify-content: center;
             opacity: 0.7;
+            font-size: 26px;
+            color: #f5f5f5;
         }
         .mode-switch-btn:hover {
             border-color: #ff9800;
@@ -729,7 +731,6 @@
             font-weight: bold;
             padding-left: 4px;
         }
-        /* Полупрозрачный столбец текущего дня недели (по Киеву) */
         .sched-table th.today-col {
             background: rgba(255, 193, 7, 0.22);
             color: #ffcc00;
@@ -967,6 +968,224 @@
             color: #64b5f6 !important;
         }
 
+        /* ==================== СТИЛИ ДЛЯ СКАНЕРА КРАКЕНА ==================== */
+        .kraken-outer-wrapper {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding-bottom: 60px;
+        }
+        .krk-card {
+            background-color: #2b2b36;
+            border: 1px solid #3f3f4e;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.35);
+        }
+        .krk-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .krk-input, .krk-select {
+            background: #1e1e24;
+            color: #f5f5f5;
+            border: 1px solid #48485a;
+            border-radius: 6px;
+            padding: 9px 12px;
+            font-size: 14px;
+        }
+        .krk-input:focus, .krk-select:focus {
+            outline: none;
+            border-color: #ff9800;
+        }
+        .krk-input-url {
+            flex: 1;
+            min-width: 280px;
+        }
+        .krk-input-search {
+            min-width: 230px;
+            padding: 6px 10px;
+            font-size: 13px;
+        }
+        .krk-btn {
+            background: #2196F3;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 9px 14px;
+            font-weight: bold;
+            font-size: 13.5px;
+            cursor: pointer;
+            transition: opacity 0.15s, transform 0.1s;
+        }
+        .krk-btn:hover:not(:disabled) {
+            opacity: 0.9;
+        }
+        .krk-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .krk-btn-green { background: #4CAF50; }
+        .krk-btn-red { background: #f44336; }
+        .krk-btn-gray { background: #3f3f4e; color: #ddd; }
+        .krk-btn-orange { background: #ff9800; color: #111; }
+
+        .krk-bar-bg {
+            height: 8px;
+            background: #1e1e24;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 12px 0 8px;
+        }
+        .krk-bar {
+            height: 100%;
+            width: 0%;
+            background: #4CAF50;
+            transition: width 0.2s;
+        }
+        .krk-status {
+            font-size: 13px;
+            color: #bbb;
+        }
+        .krk-api-box {
+            margin-top: 10px;
+            padding: 10px;
+            background: #1e1e24;
+            border: 1px solid #3f3f4e;
+            border-radius: 6px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            font-size: 12.5px;
+        }
+
+        .krk-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 8px;
+        }
+        .krk-info-item {
+            background: #1e1e24;
+            border: 1px solid #3f3f4e;
+            border-radius: 6px;
+            padding: 8px 11px;
+            font-size: 12.5px;
+        }
+        .krk-info-label {
+            color: #999;
+            display: block;
+            font-size: 11px;
+            margin-bottom: 2px;
+        }
+        .krk-info-val {
+            color: #ffcc00;
+            font-weight: bold;
+        }
+
+        .krk-stats {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            font-size: 13.5px;
+            color: #bbb;
+        }
+        .krk-stats b { color: #fff; }
+        .krk-stats .c-red b { color: #ff6b6b; }
+        .krk-stats .c-green b { color: #69f0ae; }
+
+        .krk-filters {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: 10px;
+        }
+        label.krk-chk {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #1e1e24;
+            padding: 5px 9px;
+            border-radius: 6px;
+            border: 1px solid #3f3f4e;
+            font-size: 12.5px;
+            cursor: pointer;
+            user-select: none;
+        }
+        label.krk-chk-green { border-color: #2e7d32; color: #81c784; }
+        label.krk-chk-red { border-color: #b71c1c; color: #ef9a9a; }
+
+        .krk-scroll {
+            max-height: 60vh;
+            overflow: auto;
+            margin-top: 12px;
+            border: 1px solid #3f3f4e;
+            border-radius: 6px;
+            background: #1e1e24;
+        }
+        .krk-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .krk-table th, .krk-table td {
+            text-align: left;
+            padding: 9px 11px;
+            border-bottom: 1px solid #2b2b36;
+            vertical-align: top;
+        }
+        .krk-table th {
+            position: sticky;
+            top: 0;
+            background: #2b2b36;
+            color: #ffcc00;
+            z-index: 1;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+        tr.krk-row-viol td { background: rgba(244, 67, 54, 0.14); }
+        tr.krk-row-viol:hover td { background: rgba(244, 67, 54, 0.25); }
+        tr.krk-row-bless td { background: rgba(76, 175, 80, 0.16); }
+        tr.krk-row-bless:hover td { background: rgba(76, 175, 80, 0.27); }
+
+        .krk-actor-viol { color: #ff8a80; }
+        .krk-actor-bless { color: #81c784; }
+
+        .krk-table a {
+            color: #64b5f6;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .krk-table a:hover {
+            text-decoration: underline;
+        }
+        .krk-tag {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            margin: 0 4px 2px 0;
+        }
+        .krk-tag-bless {
+            background: rgba(76, 175, 80, 0.25);
+            color: #81c784;
+            border: 1px solid rgba(76, 175, 80, 0.5);
+        }
+        .krk-tag-viol {
+            background: rgba(244, 67, 54, 0.25);
+            color: #ff8a80;
+            border: 1px solid rgba(244, 67, 54, 0.5);
+        }
+        .krk-empty {
+            padding: 20px;
+            color: #888;
+            text-align: center;
+        }
+
         @media (max-width: 1120px) {
             body {
                 padding-left: 20px;
@@ -997,6 +1216,9 @@
     </button>
     <button id="btn-mode-craft" class="mode-switch-btn active" title="Профы на Затерянных Островах" onclick="setCalculatorMode('craft')">
         <img src="images/MPZ.png" alt="Профы на Затерянных Островах" onerror="this.outerHTML='🏝️'">
+    </button>
+    <button id="btn-mode-kraken" class="mode-switch-btn" title="Сканер Кракена" onclick="setCalculatorMode('kraken')">
+        <img src="images/kraken.png" alt="Сканер Кракена" onerror="this.outerHTML='🐙'">
     </button>
 </div>
 
@@ -1070,7 +1292,6 @@
 <!-- ==================== РЕЖИМ 2: КАЛЬКУЛЯТОР ПЕЧИ МЕТАЛЛУРГА ==================== -->
 <div id="metallurgist-view" class="metal-outer-wrapper hidden">
 
-    <!-- Вкладки выбора типа печи -->
     <div class="furnace-tabs-bar">
         <div class="furnace-tabs-buttons" id="furnace-tabs-buttons"></div>
         <label class="cooling-toggle-box" title="Учитывать естественное остывание печи в 2 раза за указанное время">
@@ -1080,9 +1301,7 @@
     </div>
 
     <div class="metal-layout-wrapper">
-        <!-- Левая колонка: Оба блока расчетов -->
         <div class="metal-left">
-            <!-- Блок 1: Подбор топлива под целевую температуру -->
             <div class="metal-block">
                 <h2>🔥 1. Подбор топлива под целевую температуру</h2>
                 <div class="temp-inputs-row">
@@ -1101,7 +1320,6 @@
                 <div class="logs-grid" id="target-logs-grid"></div>
             </div>
 
-            <!-- Блок 2: Расчет итоговой температуры и времени от загруженных + горящих поленьев -->
             <div class="metal-block">
                 <h2>🪵 2. Расчет загрузки печи (В печи + Загрузить)</h2>
                 <div class="temp-inputs-row">
@@ -1147,7 +1365,6 @@
             </div>
         </div>
 
-        <!-- Правая колонка: Топливо в печи + Справочник расписания и слитков -->
         <div class="metal-right">
             <div class="furnace-sidebar-panel">
                 <h3>🔥 Топливо в печи</h3>
@@ -1172,7 +1389,6 @@
                 <button id="btn-clear-furnace" class="btn-clear-furnace hidden" onclick="clearFurnaceLogs()">Очистить печь</button>
             </div>
 
-            <!-- Справочник: Расписание литейных и Виды слитков -->
             <div class="foundry-ref-panel">
                 <div>
                     <h3>📅 Расписание литейных</h3>
@@ -1197,7 +1413,73 @@
             </div>
         </div>
     </div>
+</div>
 
+<!-- ==================== РЕЖИМ 3: СКАНЕР КРАКЕНА ==================== -->
+<div id="kraken-view" class="kraken-outer-wrapper hidden">
+    <div class="krk-card">
+        <div class="krk-row">
+            <input id="krk-url-input" class="krk-input krk-input-url" type="text" onfocus="this.select()" placeholder="Вставь ссылку, например https://www.ereality.ru/event_kraken.php?id=224">
+            <button id="krk-clear-btn" class="krk-btn krk-btn-gray" title="Очистить поле">✕</button>
+            <select id="krk-workers-select" class="krk-select" title="Количество параллельных потоков">
+                <option value="3">3 потока</option>
+                <option value="6" selected>6 потоков (быстро)</option>
+                <option value="8">8 потоков</option>
+                <option value="10">10 потоков (макс)</option>
+            </select>
+            <button id="krk-start-btn" class="krk-btn krk-btn-green">Проверить</button>
+            <button id="krk-stop-btn" class="krk-btn krk-btn-red" disabled>Стоп</button>
+            <button id="krk-api-toggle" class="krk-btn krk-btn-gray" title="Адрес сервера сканера">⚙ Сервер</button>
+        </div>
+
+        <div id="krk-api-box" class="krk-api-box hidden">
+            <span style="color:#aaa;">URL сервера сканера:</span>
+            <input id="krk-api-input" class="krk-input" style="flex:1; min-width:240px; padding:6px 10px; font-size:13px;" type="text" placeholder="https://твой-сервер.hf.space или http://127.0.0.1:8000">
+            <button id="krk-api-save" class="krk-btn krk-btn-orange" style="padding:6px 12px; font-size:13px;">Сохранить</button>
+        </div>
+
+        <div class="krk-bar-bg"><div id="krk-bar" class="krk-bar"></div></div>
+        <div id="krk-status" class="krk-status">Вставь ссылку на Кракена (или на отдельный бой) и нажми «Проверить».</div>
+    </div>
+
+    <div id="krk-info-card" class="krk-card hidden">
+        <div style="font-weight:bold; font-size:14px; margin-bottom:10px; color:#ffcc00; text-transform:uppercase;">Статистика сражений с Кракеном</div>
+        <div id="krk-info-grid" class="krk-info-grid"></div>
+    </div>
+
+    <div class="krk-card">
+        <div class="krk-row" style="justify-content: space-between;">
+            <div id="krk-stats" class="krk-stats">
+                <span>Боёв: <b>0 / 0</b></span>
+                <span>Страниц: <b>0</b></span>
+                <span>Время: <b>0 с</b></span>
+                <span class="c-red">Нарушений: <b>0</b></span>
+                <span class="c-green">Благословений: <b>0</b></span>
+                <span>Персонажей: <b>0</b></span>
+            </div>
+            <div class="krk-row">
+                <button id="krk-tab-sum" class="krk-btn">По персонажам</button>
+                <button id="krk-tab-det" class="krk-btn krk-btn-gray">Подробно по боям</button>
+                <button id="krk-copy-btn" class="krk-btn krk-btn-gray" disabled>Скопировать</button>
+                <button id="krk-txt-btn" class="krk-btn krk-btn-gray" disabled>.TXT</button>
+                <button id="krk-csv-btn" class="krk-btn krk-btn-gray" disabled>.CSV (Excel)</button>
+            </div>
+        </div>
+
+        <div class="krk-filters">
+            <input id="krk-search-input" class="krk-input krk-input-search" type="text" placeholder="Фильтр по нику, эффекту, бою...">
+            <label class="krk-chk krk-chk-green"><input type="checkbox" class="krk-cat" value="Благословение" checked> Благословение</label>
+            <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Зелье / Хил" checked> Зелье / Хил</label>
+            <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Мана / Энергия" checked> Мана / Энергия</label>
+            <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Призыв" checked> Призыв</label>
+            <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Приём" checked> Приём</label>
+            <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Свиток (урон)" checked> Свиток (урон)</label>
+            <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Свиток" checked> Свиток</label>
+            <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Нарушение / Прочее" checked> Прочее</label>
+        </div>
+
+        <div id="krk-output" class="krk-scroll"><div class="krk-empty">Здесь появится список персонажей и их действий.</div></div>
+    </div>
 </div>
 
 <script>
@@ -1206,21 +1488,30 @@
     function setCalculatorMode(mode) {
         const craftView = document.getElementById('craft-view');
         const metalView = document.getElementById('metallurgist-view');
+        const krakenView = document.getElementById('kraken-view');
         const btnMetal = document.getElementById('btn-mode-metal');
         const btnCraft = document.getElementById('btn-mode-craft');
+        const btnKraken = document.getElementById('btn-mode-kraken');
         const mainTitle = document.getElementById('main-title-text');
 
+        craftView.classList.add('hidden');
+        metalView.classList.add('hidden');
+        krakenView.classList.add('hidden');
+        btnMetal.classList.remove('active');
+        btnCraft.classList.remove('active');
+        btnKraken.classList.remove('active');
+
         if (mode === 'metal') {
-            craftView.classList.add('hidden');
             metalView.classList.remove('hidden');
             btnMetal.classList.add('active');
-            btnCraft.classList.remove('active');
             mainTitle.innerText = 'МЕТАЛЛУРГ НА ОВЛ';
+        } else if (mode === 'kraken') {
+            krakenView.classList.remove('hidden');
+            btnKraken.classList.add('active');
+            mainTitle.innerText = 'СКАНЕР КРАКЕНА';
         } else {
-            metalView.classList.add('hidden');
             craftView.classList.remove('hidden');
             btnCraft.classList.add('active');
-            btnMetal.classList.remove('active');
             mainTitle.innerText = 'ПРОФЫ НА ЗАТЕРЯННЫХ ОСТРОВАХ';
         }
     }
@@ -1259,7 +1550,6 @@
         { id: 9, name: 'Платинистая', tempRange: '1800 - 1900 - 2000', prof: '130+', resources: '1 Платина + 1 НП сталь' }
     ];
 
-    // Индекс дня недели в часовом поясе Киева: 0 = Пн, ..., 6 = Вс
     function getKyivDayIndex() {
         try {
             const weekdayShort = new Intl.DateTimeFormat('en-US', {
@@ -1272,7 +1562,6 @@
         return (new Date().getDay() + 6) % 7;
     }
 
-    // Двусторонняя подсветка: строка слитка <-> все его номера в расписании
     function highlightIngotPair(ingotId, isActive) {
         const row = document.getElementById(`ingot-ref-row-${ingotId}`);
         if (row) {
@@ -1329,7 +1618,7 @@
         `).join('');
     }
 
-    // ================= ТИПЫ ПЕЧЕЙ (ИЗ СТАТЬИ) =================
+    // ================= ТИПЫ ПЕЧЕЙ =================
     const furnaceTypes = [
         { id: 'training', name: 'Учебная печь', maxTemp: 1500, coolingHalfTime: 150, desc: 'Бронза, железо, чугун' },
         { id: 'working', name: 'Рабочая печь', maxTemp: 2200, coolingHalfTime: 240, desc: 'НП сталь, платина, ВК сталь' },
@@ -1359,7 +1648,7 @@
         `).join('');
     }
 
-    // ================= ТОЧНЫЕ ДАННЫЕ ПОЛЕНЬЕВ ДЛЯ МЕТАЛЛУРГА =================
+    // ================= ДАННЫЕ ПОЛЕНЬЕВ ДЛЯ МЕТАЛЛУРГА =================
     const furnaceLogs = [
         { id: 'tilya', name: 'Тильевое полено', tempGain: 24, burnTime: 84, icon: 'images/Тильевое.jpg' },
         { id: 'ezac', name: 'Эзацевое полено', tempGain: 28, burnTime: 56, icon: 'images/Эзацевое.jpg' },
@@ -1603,7 +1892,6 @@
         const inTempRounded = Math.round(inFurnaceOnly.rawHeatAdded * 10) / 10;
         document.getElementById('sidebar-furnace-stats').innerText = `+${inTempRounded} °C (макс. ${Math.round(inFurnaceOnly.totalTime)} мин.)`;
 
-        // --- БЛОК 1: Подбор топлива под целевую температуру ---
         const currT1 = parseFloat(document.getElementById('target-curr-temp').value) || 0;
         const goalT1 = parseFloat(document.getElementById('target-goal-temp').value) || 0;
 
@@ -1639,7 +1927,6 @@
             document.getElementById(`req-info-${log.id}`).innerText = `${totalTime} мин. → ${resultingTemp} °C`;
         });
 
-        // --- БЛОК 2: Расчет загрузки печи (В печи + Загрузить) ---
         const currT2 = parseFloat(document.getElementById('sim-curr-temp').value) || 0;
         const maxT2 = parseFloat(document.getElementById('sim-max-temp').value) || furnace.maxTemp;
 
@@ -1967,7 +2254,273 @@
         }
     }
 
-    // Инициализация обоих калькуляторов
+    // ================= СКАНЕР КРАКЕНА (JS КЛИЕНТ) =================
+    (() => {
+        const $ = id => document.getElementById(id);
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        const isBless = cat => cat === 'Благословение';
+        const tagCls = cat => isBless(cat) ? 'krk-tag-bless' : 'krk-tag-viol';
+
+        const DEFAULT_API = 'http://127.0.0.1:8000';
+        let apiBase = (localStorage.getItem('kraken_api_url') || DEFAULT_API).replace(/\/+$/, '');
+        $('krk-api-input').value = apiBase;
+
+        let jobId = null;
+        let pollTimer = null;
+        let rawResults = [];
+        let krakenInfo = [];
+        let lastMeta = { done_battles: 0, total_battles: 0, pages_scanned: 0, elapsed: 0 };
+        let tab = 'sum';
+
+        function renderKrakenInfo() {
+            if (!krakenInfo || !krakenInfo.length) {
+                $('krk-info-card').classList.add('hidden');
+                return;
+            }
+            $('krk-info-card').classList.remove('hidden');
+            $('krk-info-grid').innerHTML = krakenInfo.map(item => `
+                <div class="krk-info-item">
+                    <span class="krk-info-label">${esc(item.label)}</span>
+                    <span class="krk-info-val">${esc(item.value)}</span>
+                </div>
+            `).join('');
+        }
+
+        function getFiltered() {
+            const q = $('krk-search-input').value.trim().toLowerCase();
+            const cats = new Set([...document.querySelectorAll('.krk-cat:checked')].map(c => c.value));
+            return rawResults.filter(r => {
+                if (!cats.has(r.category)) return false;
+                if (!q) return true;
+                return `${r.battleId} ${r.actor} ${r.action} ${r.target} ${r.category}`.toLowerCase().includes(q);
+            });
+        }
+
+        function buildSummary(rows) {
+            const map = new Map();
+            for (const r of rows) {
+                if (!map.has(r.actor)) {
+                    map.set(r.actor, {
+                        actor: r.actor,
+                        count: 0,
+                        hasViolation: false,
+                        cats: new Set(),
+                        actions: new Set(),
+                        battles: new Map()
+                    });
+                }
+                const st = map.get(r.actor);
+                st.count++;
+                if (!isBless(r.category)) st.hasViolation = true;
+                st.cats.add(r.category);
+                st.actions.add(r.action);
+                if (!st.battles.has(r.battleId)) {
+                    st.battles.set(r.battleId, r.battleUrl || `https://www.ereality.ru/log/#id${r.battleId}/page1`);
+                }
+            }
+            return [...map.values()].sort((a, b) => Number(b.hasViolation) - Number(a.hasViolation) || b.count - a.count || a.actor.localeCompare(b.actor));
+        }
+
+        function render() {
+            const rows = getFiltered();
+            const summary = buildSummary(rows);
+            const blessCount = rows.filter(r => isBless(r.category)).length;
+            const violCount = rows.length - blessCount;
+
+            $('krk-stats').innerHTML =
+                `<span>Боёв: <b>${lastMeta.done_battles} / ${lastMeta.total_battles}</b></span>` +
+                `<span>Страниц: <b>${lastMeta.pages_scanned}</b></span>` +
+                `<span>Время: <b>${lastMeta.elapsed} с</b></span>` +
+                `<span class="c-red">Нарушений: <b>${violCount}</b></span>` +
+                `<span class="c-green">Благословений: <b>${blessCount}</b></span>` +
+                `<span>Персонажей: <b>${summary.length}</b></span>`;
+
+            $('krk-copy-btn').disabled = !rows.length;
+            $('krk-txt-btn').disabled = !rows.length;
+            $('krk-csv-btn').disabled = !rows.length;
+
+            if (!rows.length) {
+                $('krk-output').innerHTML = '<div class="krk-empty">Совпадений пока нет.</div>';
+                return;
+            }
+
+            if (tab === 'sum') {
+                $('krk-output').innerHTML = `<table class="krk-table">
+                    <thead><tr><th>Персонаж</th><th>Раз</th><th>Категории</th><th>Что использовал</th><th>Бои</th></tr></thead>
+                    <tbody>${summary.map(s => {
+                        const rowCls = s.hasViolation ? 'krk-row-viol' : 'krk-row-bless';
+                        const actorCls = s.hasViolation ? 'krk-actor-viol' : 'krk-actor-bless';
+                        const battleLinks = [...s.battles.entries()]
+                            .map(([id, url]) => `<a href="${esc(url)}" target="_blank">${esc(id)}</a>`)
+                            .join(', ');
+                        return `<tr class="${rowCls}">
+                            <td><b class="${actorCls}">${esc(s.actor)}</b></td>
+                            <td>${s.count}</td>
+                            <td>${[...s.cats].map(c => `<span class="krk-tag ${tagCls(c)}">${esc(c)}</span>`).join('')}</td>
+                            <td>${esc([...s.actions].join(' | '))}</td>
+                            <td>${battleLinks}</td>
+                        </tr>`;
+                    }).join('')}</tbody></table>`;
+            } else {
+                $('krk-output').innerHTML = `<table class="krk-table">
+                    <thead><tr><th>Бой / стр.</th><th>Раунд</th><th>Персонаж</th><th>Действие</th><th>Цель</th></tr></thead>
+                    <tbody>${rows.map(r => {
+                        const bless = isBless(r.category);
+                        const rowCls = bless ? 'krk-row-bless' : 'krk-row-viol';
+                        const actorCls = bless ? 'krk-actor-bless' : 'krk-actor-viol';
+                        return `<tr class="${rowCls}">
+                            <td><a href="${esc(r.pageUrl)}" target="_blank">${esc(r.battleId)} (стр.${esc(r.pageNum)})</a></td>
+                            <td>${esc(r.round)}</td>
+                            <td><b class="${actorCls}">${esc(r.actor)}</b></td>
+                            <td><span class="krk-tag ${tagCls(r.category)}">${esc(r.category)}</span> ${esc(r.action)}</td>
+                            <td>${esc(r.target)}</td>
+                        </tr>`;
+                    }).join('')}</tbody></table>`;
+            }
+        }
+
+        function formatTxt() {
+            const rows = getFiltered();
+            const summary = buildSummary(rows);
+            const blessCount = rows.filter(r => isBless(r.category)).length;
+            const violCount = rows.length - blessCount;
+            const krakenHeader = krakenInfo.length
+                ? ['=== СТАТИСТИКА КРАКЕНА ===', ...krakenInfo.map(k => `${k.label}: ${k.value}`), '']
+                : [];
+
+            return [
+                `Ссылка: ${$('krk-url-input').value.trim()}`,
+                ...krakenHeader,
+                `Боёв: ${lastMeta.done_battles}/${lastMeta.total_battles} | Страниц: ${lastMeta.pages_scanned} | Время: ${lastMeta.elapsed} с`,
+                `Нарушений: ${violCount} | Благословений: ${blessCount} | Персонажей: ${summary.length}`,
+                '',
+                '=== ПЕРСОНАЖИ И ЧТО ОНИ СДЕЛАЛИ ===',
+                ...summary.map(s => `${s.actor} (${s.count} раз): ${[...s.actions].join(' | ')} [Бои: ${[...s.battles.keys()].join(', ')}]`),
+                '',
+                '=== ПОДРОБНО ПО БОЯМ ===',
+                ...rows.map(r => `[Бой ${r.battleId}, стр.${r.pageNum}, р.${r.round}] ${r.actor} (${r.category}) -> ${r.action}${r.target ? ' (цель: ' + r.target + ')' : ''}`)
+            ].join('\n');
+        }
+
+        function formatCsv() {
+            const rows = getFiltered();
+            const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+            const head = ['Бой', 'Страница', 'Раунд', 'Персонаж', 'Категория', 'Действие', 'Цель', 'Ссылка'].map(q).join(';');
+            const body = rows.map(r => [r.battleId, r.pageNum, r.round, r.actor, r.category, r.action, r.target, r.pageUrl].map(q).join(';'));
+            return '\uFEFF' + [head, ...body].join('\r\n');
+        }
+
+        async function poll() {
+            if (!jobId) return;
+            try {
+                const resp = await fetch(`${apiBase}/api/status/${jobId}`);
+                const data = await resp.json();
+                rawResults = data.results || [];
+                krakenInfo = data.kraken_info || [];
+                lastMeta = data;
+
+                renderKrakenInfo();
+
+                const failNote = data.failed_battles?.length ? ` | Ошибок боёв: ${data.failed_battles.length}` : '';
+                $('krk-status').textContent = (data.message || '') + failNote;
+
+                const pct = data.total_battles > 0 ? Math.round((data.done_battles / data.total_battles) * 100) : 0;
+                $('krk-bar').style.width = data.status === 'done' ? '100%' : `${pct}%`;
+
+                render();
+
+                if (data.status !== 'running') {
+                    clearInterval(pollTimer);
+                    pollTimer = null;
+                    $('krk-start-btn').disabled = false;
+                    $('krk-stop-btn').disabled = true;
+                }
+            } catch {
+                $('krk-status').textContent = `Нет связи с сервером (${apiBase}). Проверь настройку «⚙ Сервер».`;
+            }
+        }
+
+        async function start() {
+            const url = $('krk-url-input').value.trim();
+            if (!url) return alert('Вставь ссылку!');
+
+            rawResults = [];
+            krakenInfo = [];
+            lastMeta = { done_battles: 0, total_battles: 0, pages_scanned: 0, elapsed: 0 };
+            $('krk-bar').style.width = '0%';
+            $('krk-info-card').classList.add('hidden');
+            $('krk-start-btn').disabled = true;
+            $('krk-stop-btn').disabled = false;
+            $('krk-status').textContent = 'Подключаюсь к серверу сканера...';
+            render();
+
+            try {
+                const resp = await fetch(`${apiBase}/api/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, workers: Number($('krk-workers-select').value) })
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({}));
+                    $('krk-status').textContent = 'Ошибка: ' + (err.detail || resp.statusText);
+                    $('krk-start-btn').disabled = false;
+                    $('krk-stop-btn').disabled = true;
+                    return;
+                }
+
+                const data = await resp.json();
+                jobId = data.job_id;
+                pollTimer = setInterval(poll, 700);
+                poll();
+            } catch {
+                $('krk-status').textContent = `Не удалось подключиться к серверу (${apiBase}). Укажи адрес онлайн-сервера в «⚙ Сервер» или запусти локальный start.bat.`;
+                $('krk-start-btn').disabled = false;
+                $('krk-stop-btn').disabled = true;
+            }
+        }
+
+        $('krk-start-btn').onclick = start;
+        $('krk-url-input').onkeydown = (e) => { if (e.key === 'Enter') start(); };
+        $('krk-clear-btn').onclick = () => { $('krk-url-input').value = ''; $('krk-url-input').focus(); };
+
+        $('krk-api-toggle').onclick = () => $('krk-api-box').classList.toggle('hidden');
+        $('krk-api-save').onclick = () => {
+            const val = $('krk-api-input').value.trim().replace(/\/+$/, '') || DEFAULT_API;
+            apiBase = val;
+            $('krk-api-input').value = val;
+            localStorage.setItem('kraken_api_url', val);
+            $('krk-status').textContent = `Адрес сервера сохранён: ${val}`;
+            $('krk-api-box').classList.add('hidden');
+        };
+
+        $('krk-stop-btn').onclick = async () => {
+            if (!jobId) return;
+            await fetch(`${apiBase}/api/stop/${jobId}`, { method: 'POST' });
+            $('krk-stop-btn').disabled = true;
+        };
+
+        $('krk-tab-sum').onclick = () => { tab = 'sum'; $('krk-tab-sum').className = 'krk-btn'; $('krk-tab-det').className = 'krk-btn krk-btn-gray'; render(); };
+        $('krk-tab-det').onclick = () => { tab = 'det'; $('krk-tab-det').className = 'krk-btn'; $('krk-tab-sum').className = 'krk-btn krk-btn-gray'; render(); };
+        $('krk-search-input').oninput = render;
+        document.querySelectorAll('.krk-cat').forEach(c => c.onchange = render);
+
+        $('krk-copy-btn').onclick = async () => {
+            await navigator.clipboard.writeText(formatTxt());
+            $('krk-status').textContent = 'Отчёт скопирован в буфер обмена.';
+        };
+
+        const download = (content, name, mime) => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+            a.download = name;
+            a.click();
+        };
+        $('krk-txt-btn').onclick = () => download(formatTxt(), `kraken_report_${Date.now()}.txt`, 'text/plain;charset=utf-8');
+        $('krk-csv-btn').onclick = () => download(formatCsv(), `kraken_report_${Date.now()}.csv`, 'text/csv;charset=utf-8');
+    })();
+
+    // Инициализация калькуляторов
     renderRecipes();
     updateAll();
     renderMetallurgistCalc();
