@@ -2485,10 +2485,15 @@
 
         const isMagicArrow = (name) => /^(?:каменная|воздушная|огненная|ледяная|водная|земляная|молниеносная)?\s*стрела(?:\s*\[\d+\])?$/i.test(clean(name));
 
+        const isPotionAction = (iconCls, text) =>
+            /\bзель[еяюи]|эликсир|микстур|бальзам\b/i.test(text) ||
+            iconCls.includes('potion') ||
+            /жизни:\s*\+|исцел|лечен|хил|воскреш/i.test(text);
+
         const classify = (iconCls, text, isArrow = false) => {
             if (/успешно благословил|благословил/i.test(text)) return 'Благословение';
             if (/призыв|призв/i.test(text)) return 'Призыв';
-            if (iconCls.includes('potion') || /жизни:\s*\+|исцел|лечен|хил|воскреш/i.test(text)) {
+            if (isPotionAction(iconCls, text)) {
                 return 'Зелье / Хил';
             }
             if (/ман[аыу]?:|энерг(?:ия|ии)?:|\bод:\s*[+-]?\d/i.test(text)) {
