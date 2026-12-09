@@ -2321,7 +2321,10 @@
         }
 
         function parseEventPage(htmlText) {
-            const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+            const normalizedHtml = htmlText
+                .replace(/<br\s*\/?>/gi, '\n')
+                .replace(/<\/(?:div|p|tr|td|th|li|h[1-6])>/gi, '\n');
+            const doc = new DOMParser().parseFromString(normalizedHtml, 'text/html');
             const map = new Map();
 
             for (const a of doc.querySelectorAll('a')) {
@@ -2333,7 +2336,7 @@
             }
 
             const info = [];
-            const lines = (doc.body?.innerText || '').split(/\r?\n/).map(clean).filter(Boolean);
+            const lines = (doc.body?.textContent || '').split(/\r?\n/).map(clean).filter(Boolean);
             for (const line of lines) {
                 if (/^Приход Кракена\b/i.test(line)) {
                     info.push({ label: 'Приход Кракена', value: line.replace(/^Приход Кракена\s*:?\s*/i, '') });
@@ -2691,7 +2694,10 @@
                             const xml1 = await fetchViaProxy(`https://www.ereality.ru/log${bId}/page1.xml`);
                             if (!debugSaved && xml1) {
                                 debugSaved = true;
-                                $('krk-debug-pre').textContent = xml1.slice(0, 2000);
+                                const afterStart = xml1.includes('</start>')
+                                    ? xml1.slice(xml1.indexOf('</start>'))
+                                    : xml1;
+                                $('krk-debug-pre').textContent = afterStart.slice(0, 3500);
                             }
 
                             const p1 = parseBattleXml(xml1, bId, 1);
