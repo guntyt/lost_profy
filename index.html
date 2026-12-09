@@ -1248,6 +1248,23 @@
         .krk-actor-viol { color: #ff8a80; }
         .krk-actor-bless { color: #81c784; }
         .krk-actor-allowed { color: #90caf9; }
+        .krk-nick-copy {
+            cursor: pointer;
+            border-bottom: 1px dashed currentColor;
+            padding-bottom: 1px;
+            transition: opacity 0.15s, transform 0.15s;
+            display: inline-block;
+        }
+        .krk-nick-copy:hover {
+            opacity: 0.8;
+            transform: translateY(-1px);
+        }
+        .krk-nick-copied {
+            background: rgba(255, 204, 0, 0.25);
+            color: #ffcc00 !important;
+            border-radius: 3px;
+            padding: 0 3px;
+        }
 
         .krk-table a {
             color: #64b5f6;
@@ -1586,6 +1603,7 @@
             <div class="krk-row">
                 <button id="krk-tab-sum" class="krk-btn">По персонажам</button>
                 <button id="krk-tab-det" class="krk-btn krk-btn-gray">Подробно по боям</button>
+                <button id="krk-copy-viol-btn" class="krk-btn krk-btn-orange" disabled title="Скопировать всех нарушителей в формате [Ник1] [Ник2]">Нарушители [ ]</button>
                 <button id="krk-copy-btn" class="krk-btn krk-btn-gray" disabled>Скопировать</button>
                 <button id="krk-txt-btn" class="krk-btn krk-btn-gray" disabled>.TXT</button>
                 <button id="krk-csv-btn" class="krk-btn krk-btn-gray" disabled>.CSV (Excel)</button>
@@ -2962,6 +2980,8 @@
                 `<span class="c-green">Благословений: <b>${blessCount}</b></span>` +
                 `<span>Персонажей: <b>${summary.length}</b></span>`;
 
+            const violNicks = getViolatorsList(rows);
+            $('krk-copy-viol-btn').disabled = !violNicks.length;
             $('krk-copy-btn').disabled = !rows.length;
             $('krk-txt-btn').disabled = !rows.length;
             $('krk-csv-btn').disabled = !rows.length;
@@ -2984,7 +3004,7 @@
                             .map(([id, url]) => `<a href="${esc(url)}" target="_blank">${esc(id)}</a>`)
                             .join(', ');
                         return `<tr class="${rowCls}">
-                            <td><b class="${actorCls}">${esc(s.actor)}</b></td>
+                            <td><b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b></td>
                             <td>${s.count}</td>
                             <td>${[...s.cats].map(c => `<span class="krk-tag ${tagCls(c)}">${esc(c)}</span>`).join('')}</td>
                             <td>${esc([...s.actions].join(' | '))}</td>
@@ -3001,7 +3021,7 @@
                         return `<tr class="${rowCls}">
                             <td><a href="${esc(r.pageUrl)}" target="_blank">${esc(r.battleId)} (стр.${esc(r.pageNum)})</a></td>
                             <td>${esc(r.round)}</td>
-                            <td><b class="${actorCls}">${esc(r.actor)}</b></td>
+                            <td><b class="${actorCls} krk-nick-copy" data-nick="${esc(r.actor)}" title="Кликни, чтобы скопировать [${esc(r.actor)}]">${esc(r.actor)}</b></td>
                             <td><span class="krk-tag ${tagCls(r.category)}">${esc(r.category)}</span> ${esc(r.action)}</td>
                             <td>${esc(r.target)}</td>
                         </tr>`;
@@ -3195,8 +3215,55 @@
         $('krk-search-input').oninput = render;
         document.querySelectorAll('.krk-cat').forEach(c => c.onchange = render);
 
+        function getViolatorsList(rows) {
+            const seen = new Set();
+            const list = [];
+            for (const r of rows) {
+                if (isViolation(r.category) && !seen.has(r.actor)) {
+                    seen.add(r.actor);
+                    list.push(r.actor);
+                }
+            }
+            return list;
+        }
+
+        async function copyToClipboard(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+                return;
+            }
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        }
+
+        $('krk-copy-viol-btn').onclick = async () => {
+            const violNicks = getViolatorsList(getFiltered());
+            if (!violNicks.length) return;
+            const formatted = violNicks.map(n => `[${n}]`).join(' ');
+            await copyToClipboard(formatted);
+            $('krk-status').textContent = `Скопировано нарушителей (${violNicks.length}): ${formatted}`;
+        };
+
+        $('krk-output').addEventListener('click', async (e) => {
+            const nickEl = e.target.closest('.krk-nick-copy');
+            if (!nickEl) return;
+            const nick = nickEl.getAttribute('data-nick') || nickEl.textContent.trim();
+            if (!nick) return;
+            const formatted = `[${nick}]`;
+            await copyToClipboard(formatted);
+            nickEl.classList.add('krk-nick-copied');
+            setTimeout(() => nickEl.classList.remove('krk-nick-copied'), 650);
+            $('krk-status').textContent = `Скопировано в буфер: ${formatted}`;
+        });
+
         $('krk-copy-btn').onclick = async () => {
-            await navigator.clipboard.writeText(formatTxt());
+            await copyToClipboard(formatTxt());
             $('krk-status').textContent = 'Отчёт скопирован в буфер обмена.';
         };
 
