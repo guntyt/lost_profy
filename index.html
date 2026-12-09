@@ -11,7 +11,7 @@
             color: #f5f5f5;
             margin: 0;
             padding: 20px;
-            padding-left: 220px;
+            padding-left: 215px;
             padding-right: 90px;
         }
         
@@ -408,7 +408,6 @@
             padding-bottom: 60px;
         }
 
-        /* Вкладки выбора печи */
         .furnace-tabs-bar {
             display: flex;
             flex-wrap: wrap;
@@ -662,7 +661,6 @@
             color: #fff;
         }
 
-        /* СПРАВОЧНАЯ ПАНЕЛЬ: РАСПИСАНИЕ ЛИТЕЙНЫХ И ВИДЫ СЛИТКОВ */
         .foundry-ref-panel {
             background-color: #2b2b36;
             border-radius: 8px;
@@ -1018,7 +1016,7 @@
             font-weight: bold;
             font-size: 13.5px;
             cursor: pointer;
-            transition: opacity 0.15s, transform 0.1s;
+            transition: opacity 0.15s;
         }
         .krk-btn:hover:not(:disabled) {
             opacity: 0.9;
@@ -1184,6 +1182,22 @@
             padding: 20px;
             color: #888;
             text-align: center;
+        }
+        details.krk-debug {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #999;
+        }
+        details.krk-debug pre {
+            background: #1e1e24;
+            border: 1px solid #3f3f4e;
+            border-radius: 6px;
+            padding: 8px;
+            color: #ccc;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 220px;
+            overflow: auto;
         }
 
         @media (max-width: 1120px) {
@@ -1421,25 +1435,28 @@
         <div class="krk-row">
             <input id="krk-url-input" class="krk-input krk-input-url" type="text" onfocus="this.select()" placeholder="Вставь ссылку, например https://www.ereality.ru/event_kraken.php?id=224">
             <button id="krk-clear-btn" class="krk-btn krk-btn-gray" title="Очистить поле">✕</button>
-            <select id="krk-workers-select" class="krk-select" title="Количество параллельных потоков">
-                <option value="3">3 потока</option>
-                <option value="6" selected>6 потоков (быстро)</option>
-                <option value="8">8 потоков</option>
-                <option value="10">10 потоков (макс)</option>
+            <select id="krk-workers-select" class="krk-select" title="Количество параллельных запросов">
+                <option value="4">4 потока</option>
+                <option value="8" selected>8 потоков (быстро)</option>
+                <option value="12">12 потоков (турбо)</option>
             </select>
             <button id="krk-start-btn" class="krk-btn krk-btn-green">Проверить</button>
             <button id="krk-stop-btn" class="krk-btn krk-btn-red" disabled>Стоп</button>
-            <button id="krk-api-toggle" class="krk-btn krk-btn-gray" title="Адрес сервера сканера">⚙ Сервер</button>
+            <button id="krk-proxy-toggle" class="krk-btn krk-btn-gray" title="Настройка прокси">⚙ Прокси</button>
         </div>
 
-        <div id="krk-api-box" class="krk-api-box hidden">
-            <span style="color:#aaa;">URL сервера сканера:</span>
-            <input id="krk-api-input" class="krk-input" style="flex:1; min-width:240px; padding:6px 10px; font-size:13px;" type="text" placeholder="https://твой-сервер.hf.space или http://127.0.0.1:8000">
-            <button id="krk-api-save" class="krk-btn krk-btn-orange" style="padding:6px 12px; font-size:13px;">Сохранить</button>
+        <div id="krk-proxy-box" class="krk-api-box hidden">
+            <span style="color:#aaa;">Cloudflare Worker URL:</span>
+            <input id="krk-proxy-input" class="krk-input" style="flex:1; min-width:240px; padding:6px 10px; font-size:13px;" type="text" value="https://kraken-proxy.guntyt.workers.dev">
+            <button id="krk-proxy-save" class="krk-btn krk-btn-orange" style="padding:6px 12px; font-size:13px;">Сохранить</button>
         </div>
 
         <div class="krk-bar-bg"><div id="krk-bar" class="krk-bar"></div></div>
         <div id="krk-status" class="krk-status">Вставь ссылку на Кракена (или на отдельный бой) и нажми «Проверить».</div>
+        <details id="krk-debug-box" class="krk-debug hidden">
+            <summary>Образец ответа XML (если формат лога обновится)</summary>
+            <pre id="krk-debug-pre"></pre>
+        </details>
     </div>
 
     <div id="krk-info-card" class="krk-card hidden">
@@ -2254,26 +2271,229 @@
         }
     }
 
-    // ================= СКАНЕР КРАКЕНА (JS КЛИЕНТ) =================
+    // ================= СКАНЕР КРАКЕНА (CLOUDFLARE PROXY + ПРЯМОЙ XML ПАРСЕР) =================
     (() => {
         const $ = id => document.getElementById(id);
         const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        const clean = s => String(s ?? '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
+        const isMob = s => /^(?:Щупальце Кракена|Кракен)$/i.test(s);
         const isBless = cat => cat === 'Благословение';
         const tagCls = cat => isBless(cat) ? 'krk-tag-bless' : 'krk-tag-viol';
 
-        const DEFAULT_API = 'http://127.0.0.1:8000';
-        let apiBase = (localStorage.getItem('kraken_api_url') || DEFAULT_API).replace(/\/+$/, '');
-        $('krk-api-input').value = apiBase;
+        const DEFAULT_PROXY = 'https://kraken-proxy.guntyt.workers.dev';
+        try { localStorage.removeItem('kraken_api_url'); } catch (e) {}
+        let proxyBase = (localStorage.getItem('kraken_proxy_url') || DEFAULT_PROXY).replace(/\/+$/, '');
+        $('krk-proxy-input').value = proxyBase;
 
-        let jobId = null;
-        let pollTimer = null;
+        let stopFlag = false;
+        let running = false;
         let rawResults = [];
+        let seenKeys = new Set();
         let krakenInfo = [];
-        let lastMeta = { done_battles: 0, total_battles: 0, pages_scanned: 0, elapsed: 0 };
+        let meta = { doneBattles: 0, totalBattles: 0, pagesScanned: 0, elapsed: 0 };
         let tab = 'sum';
+        let debugSaved = false;
+
+        const classify = (iconCls, text) => {
+            if (/успешно благословил|благословил/i.test(text)) return 'Благословение';
+            if (/призыв|призв/i.test(text)) return 'Призыв';
+            if (iconCls.includes('icon_potion') || /жизни:\s*\+|исцел|лечен|хил|воскреш/i.test(text)) {
+                return 'Зелье / Хил';
+            }
+            if (/ман[аыу]?:|энерг(?:ия|ии)?:|\bод:\s*[+-]?\d/i.test(text)) {
+                return 'Мана / Энергия';
+            }
+            if (iconCls.includes('icon_scroll')) {
+                if (/жизни:\s*-/i.test(text)) return 'Свиток (урон)';
+                return 'Свиток';
+            }
+            if (iconCls.includes('icon_spell') || /\[\d+\]/.test(text)) {
+                return 'Приём';
+            }
+            return 'Нарушение / Прочее';
+        };
+
+        async function fetchViaProxy(targetUrl) {
+            const reqUrl = `${proxyBase}/?url=${encodeURIComponent(targetUrl)}`;
+            const resp = await fetch(reqUrl);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            return await resp.text();
+        }
+
+        function parseEventPage(htmlText) {
+            const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+            const map = new Map();
+
+            for (const a of doc.querySelectorAll('a')) {
+                const href = a.getAttribute('href') || '';
+                const txt = clean(a.textContent);
+                if (!/\/log\b/i.test(href) && !/^\d{8,13}$/.test(txt)) continue;
+                const id = (/^\d{8,13}$/.test(txt) ? txt : (href.match(/(\d{8,13})/)?.[1] || ''));
+                if (id && !map.has(id)) map.set(id, id);
+            }
+
+            const info = [];
+            const lines = (doc.body?.innerText || '').split(/\r?\n/).map(clean).filter(Boolean);
+            for (const line of lines) {
+                if (/^Приход Кракена\b/i.test(line)) {
+                    info.push({ label: 'Приход Кракена', value: line.replace(/^Приход Кракена\s*:?\s*/i, '') });
+                } else if (/^Повержен:/i.test(line)) {
+                    info.push({ label: 'Повержен', value: line.replace(/^Повержен:\s*/i, '').replace(/\.$/, '') });
+                } else if (/^Продолжительность:/i.test(line)) {
+                    info.push({ label: 'Продолжительность', value: line.replace(/^Продолжительность:\s*/i, '') });
+                } else if (/^Жизни Кракена:/i.test(line)) {
+                    info.push({ label: 'Жизни Кракена', value: line.replace(/^Жизни Кракена:\s*/i, '') });
+                } else if (/^Участников:/i.test(line)) {
+                    info.push({ label: 'Участников', value: line.replace(/^Участников:\s*/i, '') });
+                } else if (/^Призовой фонд:/i.test(line)) {
+                    info.push({ label: 'Призовой фонд', value: line.replace(/^Призовой фонд:\s*/i, '') });
+                } else if (/^Доля участника:/i.test(line)) {
+                    info.push({ label: 'Доля участника', value: line.replace(/^Доля участника:\s*/i, '') });
+                } else if (/^Коэффициенты/i.test(line)) {
+                    info.push({ label: 'Коэффициенты', value: line.replace(/^Коэффициенты\s*:?\s*/i, '') });
+                }
+            }
+
+            return { battleIds: [...map.keys()], krakenInfo: info };
+        }
+
+        function parseBattleXml(rawText, battleId, pageNum) {
+            const items = [];
+            let maxPage = 1;
+
+            const xmlDoc = new DOMParser().parseFromString(rawText, 'text/xml');
+            const root = xmlDoc.documentElement;
+
+            if (root) {
+                for (const attr of ['pages', 'max_page', 'total_pages', 'page_count']) {
+                    const v = Number(root.getAttribute(attr));
+                    if (v > maxPage) maxPage = v;
+                }
+            }
+
+            let htmlSource = rawText;
+            if (!/<tr\b/i.test(htmlSource) && root && /<tr\b/i.test(root.textContent || '')) {
+                htmlSource = root.textContent;
+            }
+
+            if (/<tr\b/i.test(htmlSource)) {
+                const htmlDoc = new DOMParser().parseFromString(htmlSource, 'text/html');
+
+                for (const a of htmlDoc.querySelectorAll('a.page, a[href*="/page"]')) {
+                    const hm = (a.getAttribute('href') || '').match(/\/page(\d+)\b/i);
+                    if (hm) maxPage = Math.max(maxPage, Number(hm[1]));
+                    const num = Number(clean(a.textContent));
+                    if (num > 0) maxPage = Math.max(maxPage, num);
+                }
+                const pMatch = (htmlDoc.body?.innerText || '').match(/Страницы:\s*([0-9,\s.]+)/i);
+                if (pMatch) {
+                    const nums = (pMatch[1].match(/\d+/g) || []).map(Number);
+                    if (nums.length) maxPage = Math.max(maxPage, ...nums);
+                }
+
+                let currentRound = '?';
+                for (const tr of htmlDoc.querySelectorAll('tr')) {
+                    const tds = [...tr.children].filter(el => el.tagName === 'TD');
+                    if (!tds.length) continue;
+
+                    if (tds.length === 1 && tds[0].getAttribute('colspan') === '3') {
+                        const roundSpan = tds[0].querySelector('span.round');
+                        const roundTxt = clean((roundSpan || tds[0]).innerText);
+                        const rm = roundTxt.match(/раунд\s*№\s*(\d+)/i);
+                        if (rm) currentRound = rm[1];
+                        continue;
+                    }
+
+                    if (tds.length >= 2 && tds[1].querySelector('table')) continue;
+
+                    if (tds.length === 3 || (tds.length === 2 && tds[1].getAttribute('colspan') === '2')) {
+                        const actor = clean(tds[0].innerText);
+                        let action = clean(tds[1].innerText);
+                        const target = tds.length === 3 ? clean(tds[2].innerText) : '';
+
+                        if (!actor || !action || isMob(actor)) continue;
+
+                        const iconEl = tds[1].querySelector('img[class*="icon_"]');
+                        const iconCls = iconEl ? iconEl.className : '';
+                        if (iconCls.includes('icon_effect') || iconCls.includes('icon_end')) continue;
+
+                        const cat = classify(iconCls, action);
+
+                        if (/^(?:провал|промах)$/i.test(action)) {
+                            const tip = clean(iconEl?.getAttribute('title') || iconEl?.getAttribute('alt') || '');
+                            const prefix = tip || (
+                                iconCls.includes('icon_scroll') ? 'Свиток' :
+                                iconCls.includes('icon_potion') ? 'Зелье' :
+                                iconCls.includes('icon_spell') ? 'Приём' : 'Действие'
+                            );
+                            action = `${prefix}: ${action}`;
+                        }
+
+                        items.push({ battleId, pageNum, round: currentRound, actor, category: cat, action, target });
+                    }
+                }
+                return { items, maxPage };
+            }
+
+            let currentRound = '?';
+            const walkXml = (el) => {
+                const tag = el.tagName.toLowerCase();
+                if (tag === 'round' || tag === 'r') {
+                    currentRound = el.getAttribute('num') || el.getAttribute('n') || el.getAttribute('id') || currentRound;
+                }
+
+                const actor = clean(
+                    el.getAttribute('actor') || el.getAttribute('from') || el.getAttribute('user') ||
+                    el.getAttribute('pers') || el.getAttribute('login') || ''
+                );
+                const target = clean(
+                    el.getAttribute('target') || el.getAttribute('to') || el.getAttribute('enemy') || ''
+                );
+                const iconCls = clean(el.getAttribute('icon') || el.getAttribute('class') || tag);
+                const rawAct = clean(
+                    el.getAttribute('action') || el.getAttribute('text') || el.getAttribute('effect') ||
+                    el.getAttribute('name') || el.getAttribute('title') ||
+                    (el.children.length === 0 ? el.textContent : '')
+                );
+
+                const isBasicAttack = el.querySelector('hit, h, u1, u2, u3') !== null ||
+                    /^(?:hit|attack|move|step|end|effect|finish|dead|injury|round|r|log|html)$/i.test(tag);
+
+                if (!isBasicAttack && actor && rawAct && !isMob(actor)) {
+                    if (!/вмешался в бой|переместил|завершил раунд|повержен|травмирован/i.test(rawAct)) {
+                        items.push({
+                            battleId,
+                            pageNum,
+                            round: currentRound,
+                            actor,
+                            category: classify(iconCls, rawAct),
+                            action: rawAct,
+                            target
+                        });
+                    }
+                }
+
+                for (const child of el.children) walkXml(child);
+            };
+            if (root) walkXml(root);
+
+            return { items, maxPage };
+        }
+
+        function addItems(items) {
+            for (const it of items) {
+                const key = `${it.battleId}|${it.round}|${it.actor}|${it.action}|${it.target}`;
+                if (!seenKeys.has(key)) {
+                    seenKeys.add(key);
+                    it.battleUrl = `https://www.ereality.ru/log/#id${it.battleId}/page1`;
+                    it.pageUrl = `https://www.ereality.ru/log/#id${it.battleId}/page${it.pageNum}`;
+                    rawResults.push(it);
+                }
+            }
+        }
 
         function renderKrakenInfo() {
-            if (!krakenInfo || !krakenInfo.length) {
+            if (!krakenInfo.length) {
                 $('krk-info-card').classList.add('hidden');
                 return;
             }
@@ -2315,7 +2535,7 @@
                 st.cats.add(r.category);
                 st.actions.add(r.action);
                 if (!st.battles.has(r.battleId)) {
-                    st.battles.set(r.battleId, r.battleUrl || `https://www.ereality.ru/log/#id${r.battleId}/page1`);
+                    st.battles.set(r.battleId, r.battleUrl);
                 }
             }
             return [...map.values()].sort((a, b) => Number(b.hasViolation) - Number(a.hasViolation) || b.count - a.count || a.actor.localeCompare(b.actor));
@@ -2328,9 +2548,9 @@
             const violCount = rows.length - blessCount;
 
             $('krk-stats').innerHTML =
-                `<span>Боёв: <b>${lastMeta.done_battles} / ${lastMeta.total_battles}</b></span>` +
-                `<span>Страниц: <b>${lastMeta.pages_scanned}</b></span>` +
-                `<span>Время: <b>${lastMeta.elapsed} с</b></span>` +
+                `<span>Боёв: <b>${meta.doneBattles} / ${meta.totalBattles}</b></span>` +
+                `<span>Страниц: <b>${meta.pagesScanned}</b></span>` +
+                `<span>Время: <b>${meta.elapsed} с</b></span>` +
                 `<span class="c-red">Нарушений: <b>${violCount}</b></span>` +
                 `<span class="c-green">Благословений: <b>${blessCount}</b></span>` +
                 `<span>Персонажей: <b>${summary.length}</b></span>`;
@@ -2391,7 +2611,7 @@
             return [
                 `Ссылка: ${$('krk-url-input').value.trim()}`,
                 ...krakenHeader,
-                `Боёв: ${lastMeta.done_battles}/${lastMeta.total_battles} | Страниц: ${lastMeta.pages_scanned} | Время: ${lastMeta.elapsed} с`,
+                `Боёв: ${meta.doneBattles}/${meta.totalBattles} | Страниц: ${meta.pagesScanned} | Время: ${meta.elapsed} с`,
                 `Нарушений: ${violCount} | Благословений: ${blessCount} | Персонажей: ${summary.length}`,
                 '',
                 '=== ПЕРСОНАЖИ И ЧТО ОНИ СДЕЛАЛИ ===',
@@ -2410,94 +2630,129 @@
             return '\uFEFF' + [head, ...body].join('\r\n');
         }
 
-        async function poll() {
-            if (!jobId) return;
-            try {
-                const resp = await fetch(`${apiBase}/api/status/${jobId}`);
-                const data = await resp.json();
-                rawResults = data.results || [];
-                krakenInfo = data.kraken_info || [];
-                lastMeta = data;
-
-                renderKrakenInfo();
-
-                const failNote = data.failed_battles?.length ? ` | Ошибок боёв: ${data.failed_battles.length}` : '';
-                $('krk-status').textContent = (data.message || '') + failNote;
-
-                const pct = data.total_battles > 0 ? Math.round((data.done_battles / data.total_battles) * 100) : 0;
-                $('krk-bar').style.width = data.status === 'done' ? '100%' : `${pct}%`;
-
-                render();
-
-                if (data.status !== 'running') {
-                    clearInterval(pollTimer);
-                    pollTimer = null;
-                    $('krk-start-btn').disabled = false;
-                    $('krk-stop-btn').disabled = true;
-                }
-            } catch {
-                $('krk-status').textContent = `Нет связи с сервером (${apiBase}). Проверь настройку «⚙ Сервер».`;
-            }
-        }
-
         async function start() {
-            const url = $('krk-url-input').value.trim();
-            if (!url) return alert('Вставь ссылку!');
+            if (running) return;
+            const rawUrl = $('krk-url-input').value.trim();
+            if (!rawUrl) return alert('Вставь ссылку!');
 
+            running = true;
+            stopFlag = false;
+            debugSaved = false;
             rawResults = [];
+            seenKeys = new Set();
             krakenInfo = [];
-            lastMeta = { done_battles: 0, total_battles: 0, pages_scanned: 0, elapsed: 0 };
+            meta = { doneBattles: 0, totalBattles: 0, pagesScanned: 0, elapsed: 0 };
+
             $('krk-bar').style.width = '0%';
             $('krk-info-card').classList.add('hidden');
+            $('krk-debug-box').classList.add('hidden');
             $('krk-start-btn').disabled = true;
             $('krk-stop-btn').disabled = false;
-            $('krk-status').textContent = 'Подключаюсь к серверу сканера...';
+            $('krk-status').textContent = 'Загружаю список боёв через прокси...';
             render();
 
-            try {
-                const resp = await fetch(`${apiBase}/api/start`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url, workers: Number($('krk-workers-select').value) })
-                });
+            const t0 = performance.now();
+            const timer = setInterval(() => {
+                meta.elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+                render();
+            }, 300);
 
-                if (!resp.ok) {
-                    const err = await resp.json().catch(() => ({}));
-                    $('krk-status').textContent = 'Ошибка: ' + (err.detail || resp.statusText);
-                    $('krk-start-btn').disabled = false;
-                    $('krk-stop-btn').disabled = true;
-                    return;
+            try {
+                let battleIds = [];
+                if (/\/log\b/i.test(rawUrl)) {
+                    const m = rawUrl.match(/id(\d{6,14})/i);
+                    if (!m) throw new Error('Не удалось определить ID боя в ссылке.');
+                    battleIds = [m[1]];
+                } else {
+                    const normalizedEventUrl = rawUrl.replace(/^http:\/\/(?:www\.)?ereality\.ru/i, 'https://www.ereality.ru')
+                                                     .replace(/^https:\/\/ereality\.ru/i, 'https://www.ereality.ru');
+                    const eventHtml = await fetchViaProxy(normalizedEventUrl);
+                    const parsedEvent = parseEventPage(eventHtml);
+                    battleIds = parsedEvent.battleIds;
+                    krakenInfo = parsedEvent.krakenInfo;
+                    renderKrakenInfo();
                 }
 
-                const data = await resp.json();
-                jobId = data.job_id;
-                pollTimer = setInterval(poll, 700);
-                poll();
-            } catch {
-                $('krk-status').textContent = `Не удалось подключиться к серверу (${apiBase}). Укажи адрес онлайн-сервера в «⚙ Сервер» или запусти локальный start.bat.`;
+                if (!battleIds.length) {
+                    throw new Error('Ссылки на бои не найдены. Проверь ссылку или адрес прокси.');
+                }
+
+                meta.totalBattles = battleIds.length;
+                const concurrency = Math.min(Number($('krk-workers-select').value) || 8, battleIds.length);
+                let cursor = 0;
+
+                const worker = async () => {
+                    while (!stopFlag) {
+                        const idx = cursor++;
+                        if (idx >= battleIds.length) break;
+                        const bId = battleIds[idx];
+
+                        try {
+                            const xml1 = await fetchViaProxy(`https://www.ereality.ru/log${bId}/page1.xml`);
+                            if (!debugSaved && xml1) {
+                                debugSaved = true;
+                                $('krk-debug-pre').textContent = xml1.slice(0, 2000);
+                            }
+
+                            const p1 = parseBattleXml(xml1, bId, 1);
+                            addItems(p1.items);
+                            meta.pagesScanned++;
+
+                            let maxPage = p1.maxPage;
+                            for (let p = 2; p <= maxPage && !stopFlag; p++) {
+                                const xmlN = await fetchViaProxy(`https://www.ereality.ru/log${bId}/page${p}.xml`);
+                                const pN = parseBattleXml(xmlN, bId, p);
+                                addItems(pN.items);
+                                meta.pagesScanned++;
+                                if (pN.maxPage > maxPage) maxPage = pN.maxPage;
+                            }
+                        } catch (e) {
+                            console.warn(`Ошибка боя ${bId}:`, e);
+                        } finally {
+                            meta.doneBattles++;
+                            const pct = Math.round((meta.doneBattles / meta.totalBattles) * 100);
+                            $('krk-bar').style.width = `${pct}%`;
+                            $('krk-status').textContent = `Проверено боёв: ${meta.doneBattles}/${meta.totalBattles} (страниц: ${meta.pagesScanned}) | Найдено записей: ${rawResults.length}`;
+                        }
+                    }
+                };
+
+                await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+                meta.elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+                if (!stopFlag) $('krk-bar').style.width = '100%';
+                $('krk-status').textContent = stopFlag
+                    ? `Остановлено за ${meta.elapsed} с. Проверено боёв: ${meta.doneBattles}/${meta.totalBattles}.`
+                    : `Готово за ${meta.elapsed} с! Проверено боёв: ${meta.doneBattles}/${meta.totalBattles}, страниц: ${meta.pagesScanned}.`;
+
+                if (rawResults.length === 0 && debugSaved) {
+                    $('krk-debug-box').classList.remove('hidden');
+                }
+            } catch (err) {
+                $('krk-status').textContent = `Ошибка: ${err.message}`;
+                if (debugSaved) $('krk-debug-box').classList.remove('hidden');
+            } finally {
+                clearInterval(timer);
+                running = false;
                 $('krk-start-btn').disabled = false;
                 $('krk-stop-btn').disabled = true;
+                render();
             }
         }
 
         $('krk-start-btn').onclick = start;
         $('krk-url-input').onkeydown = (e) => { if (e.key === 'Enter') start(); };
         $('krk-clear-btn').onclick = () => { $('krk-url-input').value = ''; $('krk-url-input').focus(); };
+        $('krk-stop-btn').onclick = () => { stopFlag = true; $('krk-stop-btn').disabled = true; $('krk-status').textContent = 'Останавливаю...'; };
 
-        $('krk-api-toggle').onclick = () => $('krk-api-box').classList.toggle('hidden');
-        $('krk-api-save').onclick = () => {
-            const val = $('krk-api-input').value.trim().replace(/\/+$/, '') || DEFAULT_API;
-            apiBase = val;
-            $('krk-api-input').value = val;
-            localStorage.setItem('kraken_api_url', val);
-            $('krk-status').textContent = `Адрес сервера сохранён: ${val}`;
-            $('krk-api-box').classList.add('hidden');
-        };
-
-        $('krk-stop-btn').onclick = async () => {
-            if (!jobId) return;
-            await fetch(`${apiBase}/api/stop/${jobId}`, { method: 'POST' });
-            $('krk-stop-btn').disabled = true;
+        $('krk-proxy-toggle').onclick = () => $('krk-proxy-box').classList.toggle('hidden');
+        $('krk-proxy-save').onclick = () => {
+            const val = $('krk-proxy-input').value.trim().replace(/\/+$/, '') || DEFAULT_PROXY;
+            proxyBase = val;
+            $('krk-proxy-input').value = val;
+            localStorage.setItem('kraken_proxy_url', val);
+            $('krk-status').textContent = `Адрес прокси сохранён: ${val}`;
+            $('krk-proxy-box').classList.add('hidden');
         };
 
         $('krk-tab-sum').onclick = () => { tab = 'sum'; $('krk-tab-sum').className = 'krk-btn'; $('krk-tab-det').className = 'krk-btn krk-btn-gray'; render(); };
