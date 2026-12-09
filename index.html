@@ -1093,6 +1093,7 @@
         .krk-stats b { color: #fff; }
         .krk-stats .c-red b { color: #ff6b6b; }
         .krk-stats .c-green b { color: #69f0ae; }
+        .krk-stats .c-blue b { color: #64b5f6; }
 
         .krk-filters {
             display: flex;
@@ -1114,6 +1115,7 @@
             user-select: none;
         }
         label.krk-chk-green { border-color: #2e7d32; color: #81c784; }
+        label.krk-chk-blue { border-color: #1565c0; color: #90caf9; }
         label.krk-chk-red { border-color: #b71c1c; color: #ef9a9a; }
 
         .krk-scroll {
@@ -1148,9 +1150,12 @@
         tr.krk-row-viol:hover td { background: rgba(244, 67, 54, 0.25); }
         tr.krk-row-bless td { background: rgba(76, 175, 80, 0.16); }
         tr.krk-row-bless:hover td { background: rgba(76, 175, 80, 0.27); }
+        tr.krk-row-allowed td { background: rgba(33, 150, 243, 0.16); }
+        tr.krk-row-allowed:hover td { background: rgba(33, 150, 243, 0.27); }
 
         .krk-actor-viol { color: #ff8a80; }
         .krk-actor-bless { color: #81c784; }
+        .krk-actor-allowed { color: #90caf9; }
 
         .krk-table a {
             color: #64b5f6;
@@ -1172,6 +1177,11 @@
             background: rgba(76, 175, 80, 0.25);
             color: #81c784;
             border: 1px solid rgba(76, 175, 80, 0.5);
+        }
+        .krk-tag-allowed {
+            background: rgba(33, 150, 243, 0.25);
+            color: #90caf9;
+            border: 1px solid rgba(33, 150, 243, 0.55);
         }
         .krk-tag-viol {
             background: rgba(244, 67, 54, 0.25);
@@ -1471,6 +1481,7 @@
                 <span>Страниц: <b>0</b></span>
                 <span>Время: <b>0 с</b></span>
                 <span class="c-red">Нарушений: <b>0</b></span>
+                <span class="c-blue">Разрешено: <b>0</b></span>
                 <span class="c-green">Благословений: <b>0</b></span>
                 <span>Персонажей: <b>0</b></span>
             </div>
@@ -1486,9 +1497,9 @@
         <div class="krk-filters">
             <input id="krk-search-input" class="krk-input krk-input-search" type="text" placeholder="Фильтр по нику, эффекту, бою...">
             <label class="krk-chk krk-chk-green"><input type="checkbox" class="krk-cat" value="Благословение" checked> Благословение</label>
-            <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Зелье / Хил" checked> Зелье / Хил</label>
+            <label class="krk-chk krk-chk-blue"><input type="checkbox" class="krk-cat" value="Зелье / Хил" checked> Зелье / Хил</label>
+            <label class="krk-chk krk-chk-blue"><input type="checkbox" class="krk-cat" value="Призыв" checked> Призыв</label>
             <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Мана / Энергия" checked> Мана / Энергия</label>
-            <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Призыв" checked> Призыв</label>
             <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Приём" checked> Приём</label>
             <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Свиток (урон)" checked> Свиток (урон)</label>
             <label class="krk-chk krk-chk-red"><input type="checkbox" class="krk-cat" value="Свиток" checked> Свиток</label>
@@ -2278,7 +2289,9 @@
         const clean = s => String(s ?? '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
         const isMob = s => /^(?:Щупальце Кракена|Кракен)$/i.test(s);
         const isBless = cat => cat === 'Благословение';
-        const tagCls = cat => isBless(cat) ? 'krk-tag-bless' : 'krk-tag-viol';
+        const isAllowed = cat => cat === 'Зелье / Хил' || cat === 'Призыв';
+        const isViolation = cat => !isBless(cat) && !isAllowed(cat);
+        const tagCls = cat => isBless(cat) ? 'krk-tag-bless' : (isAllowed(cat) ? 'krk-tag-allowed' : 'krk-tag-viol');
 
         const DEFAULT_PROXY = 'https://kraken-proxy.guntyt.workers.dev';
         try { localStorage.removeItem('kraken_api_url'); } catch (e) {}
@@ -2513,6 +2526,16 @@
             });
         }
 
+        function getRowTone(catsSet) {
+            for (const c of catsSet) {
+                if (isViolation(c)) return 'viol';
+            }
+            for (const c of catsSet) {
+                if (isAllowed(c)) return 'allowed';
+            }
+            return 'bless';
+        }
+
         function buildSummary(rows) {
             const map = new Map();
             for (const r of rows) {
@@ -2521,6 +2544,7 @@
                         actor: r.actor,
                         count: 0,
                         hasViolation: false,
+                        hasAllowed: false,
                         cats: new Set(),
                         actions: new Set(),
                         battles: new Map()
@@ -2528,27 +2552,35 @@
                 }
                 const st = map.get(r.actor);
                 st.count++;
-                if (!isBless(r.category)) st.hasViolation = true;
+                if (isViolation(r.category)) st.hasViolation = true;
+                if (isAllowed(r.category)) st.hasAllowed = true;
                 st.cats.add(r.category);
                 st.actions.add(r.action);
                 if (!st.battles.has(r.battleId)) {
                     st.battles.set(r.battleId, r.battleUrl);
                 }
             }
-            return [...map.values()].sort((a, b) => Number(b.hasViolation) - Number(a.hasViolation) || b.count - a.count || a.actor.localeCompare(b.actor));
+            return [...map.values()].sort((a, b) =>
+                Number(b.hasViolation) - Number(a.hasViolation) ||
+                Number(b.hasAllowed) - Number(a.hasAllowed) ||
+                b.count - a.count ||
+                a.actor.localeCompare(b.actor)
+            );
         }
 
         function render() {
             const rows = getFiltered();
             const summary = buildSummary(rows);
             const blessCount = rows.filter(r => isBless(r.category)).length;
-            const violCount = rows.length - blessCount;
+            const allowedCount = rows.filter(r => isAllowed(r.category)).length;
+            const violCount = rows.filter(r => isViolation(r.category)).length;
 
             $('krk-stats').innerHTML =
                 `<span>Боёв: <b>${meta.doneBattles} / ${meta.totalBattles}</b></span>` +
                 `<span>Страниц: <b>${meta.pagesScanned}</b></span>` +
                 `<span>Время: <b>${meta.elapsed} с</b></span>` +
                 `<span class="c-red">Нарушений: <b>${violCount}</b></span>` +
+                `<span class="c-blue">Разрешено: <b>${allowedCount}</b></span>` +
                 `<span class="c-green">Благословений: <b>${blessCount}</b></span>` +
                 `<span>Персонажей: <b>${summary.length}</b></span>`;
 
@@ -2565,8 +2597,9 @@
                 $('krk-output').innerHTML = `<table class="krk-table">
                     <thead><tr><th>Персонаж</th><th>Раз</th><th>Категории</th><th>Что использовал</th><th>Бои</th></tr></thead>
                     <tbody>${summary.map(s => {
-                        const rowCls = s.hasViolation ? 'krk-row-viol' : 'krk-row-bless';
-                        const actorCls = s.hasViolation ? 'krk-actor-viol' : 'krk-actor-bless';
+                        const tone = getRowTone(s.cats);
+                        const rowCls = tone === 'viol' ? 'krk-row-viol' : (tone === 'allowed' ? 'krk-row-allowed' : 'krk-row-bless');
+                        const actorCls = tone === 'viol' ? 'krk-actor-viol' : (tone === 'allowed' ? 'krk-actor-allowed' : 'krk-actor-bless');
                         const battleLinks = [...s.battles.entries()]
                             .map(([id, url]) => `<a href="${esc(url)}" target="_blank">${esc(id)}</a>`)
                             .join(', ');
@@ -2582,9 +2615,9 @@
                 $('krk-output').innerHTML = `<table class="krk-table">
                     <thead><tr><th>Бой / стр.</th><th>Раунд</th><th>Персонаж</th><th>Действие</th><th>Цель</th></tr></thead>
                     <tbody>${rows.map(r => {
-                        const bless = isBless(r.category);
-                        const rowCls = bless ? 'krk-row-bless' : 'krk-row-viol';
-                        const actorCls = bless ? 'krk-actor-bless' : 'krk-actor-viol';
+                        const tone = isBless(r.category) ? 'bless' : (isAllowed(r.category) ? 'allowed' : 'viol');
+                        const rowCls = tone === 'viol' ? 'krk-row-viol' : (tone === 'allowed' ? 'krk-row-allowed' : 'krk-row-bless');
+                        const actorCls = tone === 'viol' ? 'krk-actor-viol' : (tone === 'allowed' ? 'krk-actor-allowed' : 'krk-actor-bless');
                         return `<tr class="${rowCls}">
                             <td><a href="${esc(r.pageUrl)}" target="_blank">${esc(r.battleId)} (стр.${esc(r.pageNum)})</a></td>
                             <td>${esc(r.round)}</td>
@@ -2600,7 +2633,8 @@
             const rows = getFiltered();
             const summary = buildSummary(rows);
             const blessCount = rows.filter(r => isBless(r.category)).length;
-            const violCount = rows.length - blessCount;
+            const allowedCount = rows.filter(r => isAllowed(r.category)).length;
+            const violCount = rows.filter(r => isViolation(r.category)).length;
             const krakenHeader = krakenInfo.length
                 ? ['=== СТАТИСТИКА КРАКЕНА ===', ...krakenInfo.map(k => `${k.label}: ${k.value}`), '']
                 : [];
@@ -2609,7 +2643,7 @@
                 `Ссылка: ${$('krk-url-input').value.trim()}`,
                 ...krakenHeader,
                 `Боёв: ${meta.doneBattles}/${meta.totalBattles} | Страниц: ${meta.pagesScanned} | Время: ${meta.elapsed} с`,
-                `Нарушений: ${violCount} | Благословений: ${blessCount} | Персонажей: ${summary.length}`,
+                `Нарушений: ${violCount} | Разрешено: ${allowedCount} | Благословений: ${blessCount} | Персонажей: ${summary.length}`,
                 '',
                 '=== ПЕРСОНАЖИ И ЧТО ОНИ СДЕЛАЛИ ===',
                 ...summary.map(s => `${s.actor} (${s.count} раз): ${[...s.actions].join(' | ')} [Бои: ${[...s.battles.keys()].join(', ')}]`),
