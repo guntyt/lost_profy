@@ -2511,7 +2511,8 @@
             }
 
             const info = [];
-            const lines = (doc.body?.textContent || '').split(/?
+            const lines = (doc.body?.textContent || '').split(/
+?
 /).map(clean).filter(Boolean);
             for (const line of lines) {
                 if (/^Приход Кракена/i.test(line)) {
@@ -2693,7 +2694,7 @@
 
             const parseName = (raw) => clean((raw || '').split(';')[0]);
 
-            // Проверяем гибель игроков в бою (теги dead/death/defeat, флаг dead на attack и строки «Повержены: ...»)
+            // Проверяем гибель игроков в бою (теги dead/death/defeat, флаг dead на attack, hp с 0 и строки «Повержены: ...»)
             const checkDefeatedText = (rawStr) => {
                 if (!rawStr || !/повержен/i.test(rawStr)) return;
                 const afterLabel = rawStr.replace(/.*?повержен\w*\s*:?\s*/i, '');
@@ -2701,6 +2702,22 @@
                     const name = parseName(part).replace(/^[<s>\s]+|[</s>\s]+$/g, '');
                     if (name && !isMob(name) && !/^щупальце/i.test(name)) {
                         battleMetrics.hasDeaths = true;
+                    }
+                }
+            };
+
+            const checkZeroHpAttr = (rawHp, p1Raw, p2Raw) => {
+                if (!rawHp) return;
+                const parts = String(rawHp).split(/[;|,]/);
+                if (parts.length >= 2) {
+                    const currHp = Number(String(parts[1]).trim());
+                    if (currHp === 0) {
+                        const tName = parseName(p2Raw);
+                        const aName = parseName(p1Raw);
+                        const victim = tName || aName;
+                        if (victim && !isMob(victim) && !/^щупальце/i.test(victim)) {
+                            battleMetrics.hasDeaths = true;
+                        }
                     }
                 }
             };
@@ -2726,9 +2743,15 @@
                 }
             }
             for (const anyEl of root.querySelectorAll('*')) {
+                const pLog = anyEl.closest('log');
+                const p1Attr = anyEl.getAttribute('p1') || (pLog ? pLog.getAttribute('p1') : '') || '';
+                const p2Attr = anyEl.getAttribute('p2') || (pLog ? pLog.getAttribute('p2') : '') || '';
                 for (const attr of anyEl.attributes) {
                     if (/повержен/i.test(attr.value)) {
                         checkDefeatedText(attr.value);
+                    }
+                    if (/^(?:hp|hp1|hp2)$/i.test(attr.name)) {
+                        checkZeroHpAttr(attr.value, p1Attr, p2Attr);
                     }
                 }
                 if (anyEl.children.length === 0 && /повержен/i.test(anyEl.textContent || '')) {
