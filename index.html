@@ -2473,7 +2473,7 @@
             if (iconCls.includes('potion') || /жизни:\s*\+|исцел|лечен|хил|воскреш/i.test(text)) {
                 return 'Зелье / Хил';
             }
-            if (/ман[аыу]?:|энерг(?:ия|ии)?:|од:\s*[+-]?\d/i.test(text)) {
+            if (/ман[аыу]?:|энерг(?:ия|ии)?:|\bод:\s*[+-]?\d/i.test(text)) {
                 return 'Мана / Энергия';
             }
             if (iconCls.includes('scroll')) {
@@ -2495,27 +2495,23 @@
 
         function parseEventPage(htmlText) {
             const normalizedHtml = htmlText
-                .replace(/<br\s*\/?>/gi, '
-')
-                .replace(/<\/(?:div|p|tr|td|th|li|h[1-6])>/gi, '
-');
+                .replace(/<br\s*\/?>/gi, '\n')
+                .replace(/<\/(?:div|p|tr|td|th|li|h[1-6])>/gi, '\n');
             const doc = new DOMParser().parseFromString(normalizedHtml, 'text/html');
             const map = new Map();
 
             for (const a of doc.querySelectorAll('a')) {
                 const href = a.getAttribute('href') || '';
                 const txt = clean(a.textContent);
-                if (!/\/log/i.test(href) && !/^\d{8,13}$/.test(txt)) continue;
+                if (!/\/log\b/i.test(href) && !/^\d{8,13}$/.test(txt)) continue;
                 const id = (/^\d{8,13}$/.test(txt) ? txt : (href.match(/(\d{8,13})/)?.[1] || ''));
                 if (id && !map.has(id)) map.set(id, id);
             }
 
             const info = [];
-            const lines = (doc.body?.textContent || '').split(/
-?
-/).map(clean).filter(Boolean);
+            const lines = (doc.body?.textContent || '').split(/\r?\n/).map(clean).filter(Boolean);
             for (const line of lines) {
-                if (/^Приход Кракена/i.test(line)) {
+                if (/^Приход Кракена\b/i.test(line)) {
                     info.push({ label: 'Приход Кракена', value: line.replace(/^Приход Кракена\s*:?\s*/i, '') });
                 } else if (/^Повержен:/i.test(line)) {
                     info.push({ label: 'Повержен', value: line.replace(/^Повержен:\s*/i, '').replace(/\.$/, '') });
