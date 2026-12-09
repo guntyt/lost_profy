@@ -2386,7 +2386,7 @@
     (() => {
         const $ = id => document.getElementById(id);
         const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-        const clean = s => String(s ?? '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
+        const clean = s => String(s ?? '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
         const isMob = s => /^(?:Щупальце Кракена|Кракен)$/i.test(s);
         const isBless = cat => cat === 'Благословение';
         const isAllowed = cat => cat === 'Зелье / Хил' || cat === 'Призыв' || cat === 'Мана / Энергия';
@@ -2473,7 +2473,7 @@
             if (iconCls.includes('potion') || /жизни:\s*\+|исцел|лечен|хил|воскреш/i.test(text)) {
                 return 'Зелье / Хил';
             }
-            if (/ман[аыу]?:|энерг(?:ия|ии)?:|\bод:\s*[+-]?\d/i.test(text)) {
+            if (/ман[аыу]?:|энерг(?:ия|ии)?:|од:\s*[+-]?\d/i.test(text)) {
                 return 'Мана / Энергия';
             }
             if (iconCls.includes('scroll')) {
@@ -2495,23 +2495,26 @@
 
         function parseEventPage(htmlText) {
             const normalizedHtml = htmlText
-                .replace(/<br\s*\/?>/gi, '\n')
-                .replace(/<\/(?:div|p|tr|td|th|li|h[1-6])>/gi, '\n');
+                .replace(/<br\s*\/?>/gi, '
+')
+                .replace(/<\/(?:div|p|tr|td|th|li|h[1-6])>/gi, '
+');
             const doc = new DOMParser().parseFromString(normalizedHtml, 'text/html');
             const map = new Map();
 
             for (const a of doc.querySelectorAll('a')) {
                 const href = a.getAttribute('href') || '';
                 const txt = clean(a.textContent);
-                if (!/\/log\b/i.test(href) && !/^\d{8,13}$/.test(txt)) continue;
+                if (!/\/log/i.test(href) && !/^\d{8,13}$/.test(txt)) continue;
                 const id = (/^\d{8,13}$/.test(txt) ? txt : (href.match(/(\d{8,13})/)?.[1] || ''));
                 if (id && !map.has(id)) map.set(id, id);
             }
 
             const info = [];
-            const lines = (doc.body?.textContent || '').split(/\r?\n/).map(clean).filter(Boolean);
+            const lines = (doc.body?.textContent || '').split(/?
+/).map(clean).filter(Boolean);
             for (const line of lines) {
-                if (/^Приход Кракена\b/i.test(line)) {
+                if (/^Приход Кракена/i.test(line)) {
                     info.push({ label: 'Приход Кракена', value: line.replace(/^Приход Кракена\s*:?\s*/i, '') });
                 } else if (/^Повержен:/i.test(line)) {
                     info.push({ label: 'Повержен', value: line.replace(/^Повержен:\s*/i, '').replace(/\.$/, '') });
@@ -2688,19 +2691,48 @@
                 }
             }
 
-            // Проверяем гибель игроков в бою
-            if (root.querySelector('dead, death')) {
-                for (const dEl of root.querySelectorAll('dead, death')) {
-                    const pAttr = dEl.getAttribute('p1') || dEl.getAttribute('p') || dEl.getAttribute('name') || dEl.textContent || '';
-                    const pName = clean(pAttr.split(';')[0]);
-                    if (pName && !isMob(pName)) {
+            const parseName = (raw) => clean((raw || '').split(';')[0]);
+
+            // Проверяем гибель игроков в бою (теги dead/death/defeat, флаг dead на attack и строки «Повержены: ...»)
+            const checkDefeatedText = (rawStr) => {
+                if (!rawStr || !/повержен/i.test(rawStr)) return;
+                const afterLabel = rawStr.replace(/.*?повержен\w*\s*:?\s*/i, '');
+                for (const part of afterLabel.split(',')) {
+                    const name = parseName(part).replace(/^[<s>\s]+|[</s>\s]+$/g, '');
+                    if (name && !isMob(name) && !/^щупальце/i.test(name)) {
                         battleMetrics.hasDeaths = true;
+                    }
+                }
+            };
+
+            if (root.querySelector('dead, death, defeat, defeated, killed')) {
+                for (const dEl of root.querySelectorAll('dead, death, defeat, defeated, killed')) {
+                    const pAttr = dEl.getAttribute('p1') || dEl.getAttribute('p') || dEl.getAttribute('name') ||
+                                  dEl.getAttribute('players') || dEl.getAttribute('list') || dEl.textContent || '';
+                    for (const part of pAttr.split(',')) {
+                        const name = parseName(part);
+                        if (name && !isMob(name) && !/^щупальце/i.test(name)) {
+                            battleMetrics.hasDeaths = true;
+                        }
                     }
                 }
             }
             for (const att of root.querySelectorAll('attack')) {
                 if (att.getAttribute('dead') === '1' || att.getAttribute('kill') === '1') {
-                    battleMetrics.hasDeaths = true;
+                    const tName = parseName(att.getAttribute('p2') || att.getAttribute('target') || '');
+                    if (!tName || (!isMob(tName) && !/^щупальце/i.test(tName))) {
+                        battleMetrics.hasDeaths = true;
+                    }
+                }
+            }
+            for (const anyEl of root.querySelectorAll('*')) {
+                for (const attr of anyEl.attributes) {
+                    if (/повержен/i.test(attr.value)) {
+                        checkDefeatedText(attr.value);
+                    }
+                }
+                if (anyEl.children.length === 0 && /повержен/i.test(anyEl.textContent || '')) {
+                    checkDefeatedText(anyEl.textContent || '');
                 }
             }
 
@@ -2718,7 +2750,6 @@
                 }
             }
 
-            const parseName = (raw) => clean((raw || '').split(';')[0]);
             const skipTags = new Set([
                 'response', 'start', 'round', 'player', 'attack', 'block', 'miss',
                 'idle', 'move', 'step', 'dead', 'death', 'injury', 'scrolls_mf',
