@@ -1319,6 +1319,128 @@
             overflow: auto;
         }
 
+
+        /* ==================== НАДСТРОЙКА: ИСТОРИЯ ИВЕНТОВ И ДОСКА ПОЗОРА (30 ДНЕЙ) ==================== */
+        .krk-addon-panel {
+            margin-top: 14px;
+            background: #1e1e24;
+            border: 1px solid #3f3f4e;
+            border-radius: 8px;
+            padding: 14px;
+        }
+        .krk-addon-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .krk-addon-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ffcc00;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .krk-addon-sub {
+            font-size: 12px;
+            color: #9aa0a6;
+        }
+        .krk-history-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 10px;
+        }
+        .krk-history-item {
+            background: #2b2b36;
+            border: 1px solid #3f3f4e;
+            border-radius: 7px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: border-color 0.15s, transform 0.15s;
+        }
+        .krk-history-item:hover {
+            border-color: #ff9800;
+            transform: translateY(-1px);
+        }
+        .krk-history-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .krk-history-id {
+            font-weight: bold;
+            color: #ffcc00;
+            font-size: 14px;
+        }
+        .krk-history-badge {
+            font-size: 11px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: rgba(244, 67, 54, 0.22);
+            color: #ff8a80;
+            border: 1px solid rgba(244, 67, 54, 0.45);
+            font-weight: bold;
+        }
+        .krk-history-meta {
+            font-size: 12px;
+            color: #bbb;
+            line-height: 1.35;
+        }
+        .krk-shame-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 10px;
+        }
+        .krk-shame-card {
+            background: #2b2b36;
+            border: 1px solid #3f3f4e;
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            position: relative;
+        }
+        .krk-shame-card.top-1 {
+            border-color: #ffd54f;
+            box-shadow: 0 0 14px rgba(255, 213, 79, 0.28);
+            background: linear-gradient(160deg, rgba(255, 213, 79, 0.12), #2b2b36 65%);
+        }
+        .krk-shame-card.top-2 {
+            border-color: #cfd8dc;
+            box-shadow: 0 0 12px rgba(207, 216, 220, 0.2);
+            background: linear-gradient(160deg, rgba(207, 216, 220, 0.1), #2b2b36 65%);
+        }
+        .krk-shame-card.top-3 {
+            border-color: #ff8a65;
+            box-shadow: 0 0 12px rgba(255, 138, 101, 0.2);
+            background: linear-gradient(160deg, rgba(255, 138, 101, 0.1), #2b2b36 65%);
+        }
+        .krk-shame-rank {
+            font-size: 11px;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+        .krk-shame-nick {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ff8a80;
+        }
+        .krk-shame-count {
+            font-size: 12px;
+            color: #ddd;
+        }
+        .krk-shame-events {
+            font-size: 11px;
+            color: #9aa0a6;
+            word-break: break-word;
+        }
+
         @media (max-width: 1120px) {
             body {
                 padding-left: 20px;
@@ -1603,6 +1725,8 @@
             <div class="krk-row">
                 <button id="krk-tab-sum" class="krk-btn">По персонажам</button>
                 <button id="krk-tab-det" class="krk-btn krk-btn-gray">Подробно по боям</button>
+                <button id="krk-tab-hist" class="krk-btn krk-btn-gray" title="Сохранённые ивенты из базы">История ивентов</button>
+                <button id="krk-tab-shame" class="krk-btn krk-btn-gray" title="Топ-20 по испорченным ивентам за 30 дней (от 3 ивентов)">Доска позора</button>
                 <button id="krk-copy-viol-btn" class="krk-btn krk-btn-orange" disabled title="скопировать в буфер обмена">Нарушители</button>
                 <button id="krk-copy-btn" class="krk-btn krk-btn-gray" disabled>Скопировать</button>
                 <button id="krk-txt-btn" class="krk-btn krk-btn-gray" disabled>.TXT</button>
@@ -1623,6 +1747,7 @@
         </div>
 
         <div id="krk-output" class="krk-scroll"><div class="krk-empty">Здесь появится список персонажей и их действий.</div></div>
+        <div id="krk-addon-panel" class="krk-addon-panel hidden"></div>
     </div>
 </div>
 
@@ -3258,6 +3383,349 @@
         $('krk-txt-btn').onclick = () => download(formatTxt(), `kraken_report_${Date.now()}.txt`, 'text/plain;charset=utf-8');
         $('krk-csv-btn').onclick = () => download(formatCsv(), `kraken_report_${Date.now()}.csv`, 'text/csv;charset=utf-8');
 
+        // ==================== НАДСТРОЙКА D1: СОХРАНЕНИЕ ИВЕНТОВ, ИСТОРИЯ И ДОСКА ПОЗОРА ====================
+        const SHAME_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+        const SHAME_MIN_EVENTS = 3;
+        const SHAME_MAX_PLACES = 20;
+        const LOCAL_EVENTS_KEY = 'kraken_d1_events_cache_v1';
+
+        let savedEventsCache = [];
+        try {
+            const parsedLocal = JSON.parse(localStorage.getItem(LOCAL_EVENTS_KEY) || '[]');
+            if (Array.isArray(parsedLocal)) savedEventsCache = parsedLocal;
+        } catch (e) {}
+
+        function extractEventId(raw) {
+            const m = String(raw || '').match(/event_kraken\.php\?[^#]*id=(\d+)/i) ||
+                      String(raw || '').match(/[?&]id=(\d+)/i) ||
+                      String(raw || '').match(/^(\d{1,6})$/);
+            return m ? m[1] : '';
+        }
+
+        function upsertLocalEvent(record) {
+            const idx = savedEventsCache.findIndex(item => String(item.eventId) === String(record.eventId));
+            if (idx >= 0) {
+                savedEventsCache[idx] = record;
+            } else {
+                savedEventsCache.unshift(record);
+            }
+            savedEventsCache.sort((a, b) => Number(b.eventId) - Number(a.eventId));
+            try {
+                localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(savedEventsCache.slice(0, 200)));
+            } catch (e) {}
+        }
+
+        async function saveEventToD1(rawUrl) {
+            const eventId = extractEventId(rawUrl);
+            if (!eventId) return;
+
+            const uniqueViolKeys = new Set();
+            const violByActor = new Map();
+            const allRecords = [];
+
+            for (const r of rawResults) {
+                if (!isViolation(r.category)) continue;
+                const k = `${r.battleId}|${r.pageNum}|${r.round}|${r.actor}|${r.action}|${r.target}`;
+                if (uniqueViolKeys.has(k)) continue;
+                uniqueViolKeys.add(k);
+
+                violByActor.set(r.actor, (violByActor.get(r.actor) || 0) + 1);
+                allRecords.push({
+                    battleId: String(r.battleId || ''),
+                    pageNum: Number(r.pageNum || 1),
+                    round: String(r.round || '?'),
+                    actor: String(r.actor || ''),
+                    category: String(r.category || ''),
+                    action: String(r.action || ''),
+                    target: String(r.target || ''),
+                    pageUrl: String(r.pageUrl || '')
+                });
+            }
+
+            const infoMap = new Map(krakenInfo.map(i => [i.label, i.value]));
+            const nowTs = Date.now();
+            const payload = {
+                eventId: Number(eventId),
+                url: rawUrl,
+                savedAt: nowTs,
+                krakenInfo: krakenInfo,
+                summaryInfo: {
+                    defeatedAt: infoMap.get('Повержен') || '',
+                    duration: infoMap.get('Продолжительность') || '',
+                    participants: infoMap.get('Участников') || '',
+                    prizePool: infoMap.get('Призовой фонд') || ''
+                },
+                battlesCount: meta.totalBattles || 0,
+                violationsCount: allRecords.length,
+                violators: [...violByActor.entries()].map(([actor, count]) => ({ actor, count })),
+                records: allRecords
+            };
+
+            upsertLocalEvent(payload);
+
+            try {
+                const resp = await fetch(`${proxyBase}/api/event`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (resp.ok) {
+                    await fetchSavedEventsFromD1();
+                }
+            } catch (e) {
+                console.warn('Не удалось отправить ивент в D1 (сохранено локально):', e);
+            }
+        }
+
+        async function fetchSavedEventsFromD1() {
+            try {
+                const resp = await fetch(`${proxyBase}/api/events`);
+                if (!resp.ok) return;
+                const data = await resp.json();
+                if (Array.isArray(data.events)) {
+                    for (const ev of data.events) {
+                        if (ev && ev.eventId !== undefined) {
+                            upsertLocalEvent({
+                                eventId: Number(ev.eventId),
+                                url: ev.url || `https://www.ereality.ru/event_kraken.php?id=${ev.eventId}`,
+                                savedAt: Number(ev.savedAt || Date.now()),
+                                krakenInfo: Array.isArray(ev.krakenInfo) ? ev.krakenInfo : [],
+                                summaryInfo: ev.summaryInfo || {},
+                                battlesCount: Number(ev.battlesCount || 0),
+                                violationsCount: Number(ev.violationsCount || 0),
+                                violators: Array.isArray(ev.violators) ? ev.violators : [],
+                                records: Array.isArray(ev.records) ? ev.records : []
+                            });
+                        }
+                    }
+                }
+            } catch (e) {
+                // Игнорируем ошибку сети, если эндпоинт ещё не развёрнут
+            }
+        }
+
+        function computeHallOfShame(eventsList) {
+            const cutoff = Date.now() - SHAME_WINDOW_MS;
+            const actorSpoiledEvents = new Map();
+
+            for (const ev of eventsList) {
+                const evTime = Number(ev.savedAt || 0);
+                if (evTime && evTime < cutoff) continue;
+
+                const evId = String(ev.eventId);
+                const spoiledActorsInEvent = new Set();
+
+                if (Array.isArray(ev.violators) && ev.violators.length) {
+                    for (const v of ev.violators) {
+                        if (v && v.actor && Number(v.count || 0) > 0) {
+                            spoiledActorsInEvent.add(String(v.actor));
+                        }
+                    }
+                } else if (Array.isArray(ev.records)) {
+                    for (const rec of ev.records) {
+                        if (rec && rec.actor) spoiledActorsInEvent.add(String(rec.actor));
+                    }
+                }
+
+                for (const nick of spoiledActorsInEvent) {
+                    if (!actorSpoiledEvents.has(nick)) {
+                        actorSpoiledEvents.set(nick, new Set());
+                    }
+                    actorSpoiledEvents.get(nick).add(evId);
+                }
+            }
+
+            const board = [];
+            for (const [actor, evSet] of actorSpoiledEvents.entries()) {
+                if (evSet.size >= SHAME_MIN_EVENTS) {
+                    board.push({
+                        actor,
+                        spoiledCount: evSet.size,
+                        eventIds: [...evSet].sort((a, b) => Number(b) - Number(a))
+                    });
+                }
+            }
+
+            board.sort((a, b) =>
+                b.spoiledCount - a.spoiledCount ||
+                Number(b.eventIds[0] || 0) - Number(a.eventIds[0] || 0) ||
+                a.actor.localeCompare(b.actor)
+            );
+
+            return board.slice(0, SHAME_MAX_PLACES);
+        }
+
+        function setKrakenSubTab(nextTab) {
+            tab = nextTab;
+            $('krk-tab-sum').className = tab === 'sum' ? 'krk-btn' : 'krk-btn krk-btn-gray';
+            $('krk-tab-det').className = tab === 'det' ? 'krk-btn' : 'krk-btn krk-btn-gray';
+            $('krk-tab-hist').className = tab === 'hist' ? 'krk-btn' : 'krk-btn krk-btn-gray';
+            $('krk-tab-shame').className = tab === 'shame' ? 'krk-btn' : 'krk-btn krk-btn-gray';
+
+            if (tab === 'hist' || tab === 'shame') {
+                $('krk-output').classList.add('hidden');
+                $('krk-addon-panel').classList.remove('hidden');
+                fetchSavedEventsFromD1().then(() => renderAddonPanel());
+                renderAddonPanel();
+            } else {
+                $('krk-addon-panel').classList.add('hidden');
+                $('krk-output').classList.remove('hidden');
+                render();
+            }
+        }
+
+        function loadSavedEventIntoScanner(eventId) {
+            const ev = savedEventsCache.find(item => String(item.eventId) === String(eventId));
+            if (!ev) return;
+
+            $('krk-url-input').value = ev.url || `https://www.ereality.ru/event_kraken.php?id=${ev.eventId}`;
+            krakenInfo = Array.isArray(ev.krakenInfo) ? ev.krakenInfo : [];
+            renderKrakenInfo();
+
+            rawResults = [];
+            seenKeys = new Set();
+            for (const r of (ev.records || [])) {
+                const key = `${r.battleId}|${r.round}|${r.actor}|${r.action}|${r.target}`;
+                if (!seenKeys.has(key)) {
+                    seenKeys.add(key);
+                    rawResults.push({
+                        battleId: r.battleId,
+                        pageNum: r.pageNum || 1,
+                        round: r.round || '?',
+                        actor: r.actor,
+                        category: r.category || 'Нарушение / Прочее',
+                        action: r.action,
+                        target: r.target || '',
+                        battleUrl: `https://www.ereality.ru/log/#id${r.battleId}/page1`,
+                        pageUrl: r.pageUrl || `https://www.ereality.ru/log/#id${r.battleId}/page${r.pageNum || 1}`
+                    });
+                }
+            }
+
+            meta = {
+                doneBattles: ev.battlesCount || 0,
+                totalBattles: ev.battlesCount || 0,
+                pagesScanned: Math.max(1, rawResults.length),
+                elapsed: '0.0'
+            };
+
+            $('krk-status').textContent = `Загружен сохранённый ивент #${ev.eventId} (нарушений: ${rawResults.length}).`;
+            setKrakenSubTab('sum');
+        }
+
+        function renderAddonPanel() {
+            const panel = $('krk-addon-panel');
+            if (!panel || (tab !== 'hist' && tab !== 'shame')) return;
+
+            if (tab === 'hist') {
+                if (!savedEventsCache.length) {
+                    panel.innerHTML = `
+                        <div class="krk-addon-head">
+                            <span class="krk-addon-title">📜 История проверенных ивентов</span>
+                            <span class="krk-addon-sub">Пока нет сохранённых ивентов</span>
+                        </div>
+                        <div class="krk-empty">Проверь любую ссылку вида event_kraken.php?id=... — ивент автоматически сохранится в базу.</div>
+                    `;
+                    return;
+                }
+
+                panel.innerHTML = `
+                    <div class="krk-addon-head">
+                        <span class="krk-addon-title">📜 История проверенных ивентов (${savedEventsCache.length})</span>
+                        <span class="krk-addon-sub">Кликни «Открыть», чтобы посмотреть без повторного сканирования</span>
+                    </div>
+                    <div class="krk-history-list">
+                        ${savedEventsCache.map(ev => {
+                            const dtStr = ev.savedAt ? new Date(Number(ev.savedAt)).toLocaleString('ru-RU') : '';
+                            const durStr = ev.summaryInfo?.duration ? ` · ${esc(ev.summaryInfo.duration)}` : '';
+                            const partStr = ev.summaryInfo?.participants ? ` · ${esc(ev.summaryInfo.participants)}` : '';
+                            return `
+                                <div class="krk-history-item">
+                                    <div class="krk-history-top">
+                                        <span class="krk-history-id">Ивент #${esc(ev.eventId)}</span>
+                                        <span class="krk-history-badge">Нарушений: ${Number(ev.violationsCount || 0)}</span>
+                                    </div>
+                                    <div class="krk-history-meta">
+                                        Боёв: <b>${Number(ev.battlesCount || 0)}</b>${durStr}${partStr}
+                                        ${dtStr ? `<div>Сохранено: ${esc(dtStr)}</div>` : ''}
+                                    </div>
+                                    <div class="krk-row" style="margin-top:4px;">
+                                        <button class="krk-btn krk-btn-green" style="padding:5px 10px; font-size:12px;" data-open-event="${esc(ev.eventId)}">Открыть</button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+
+                panel.querySelectorAll('[data-open-event]').forEach(btn => {
+                    btn.onclick = () => loadSavedEventIntoScanner(btn.getAttribute('data-open-event'));
+                });
+            } else {
+                const board = computeHallOfShame(savedEventsCache);
+                if (!board.length) {
+                    panel.innerHTML = `
+                        <div class="krk-addon-head">
+                            <span class="krk-addon-title">🏛️ Доска позора (топ-20 за 30 дней)</span>
+                            <span class="krk-addon-sub">Попадают игроки от 3 испорченных ивентов за месяц</span>
+                        </div>
+                        <div class="krk-empty">Пока ни у кого нет 3+ испорченных ивентов за последние 30 дней.</div>
+                    `;
+                    return;
+                }
+
+                panel.innerHTML = `
+                    <div class="krk-addon-head">
+                        <span class="krk-addon-title">🏛️ Доска позора — Топ-${board.length} (из 20 мест, от 3 ивентов за 30 дней)</span>
+                        <span class="krk-addon-sub">Считаются испорченные ивенты за последние 30 дней; при отсутствии нарушений месяц — игрок выходит</span>
+                    </div>
+                    <div class="krk-shame-grid">
+                        ${board.map((item, idx) => {
+                            const place = idx + 1;
+                            const topCls = place === 1 ? 'top-1' : (place === 2 ? 'top-2' : (place === 3 ? 'top-3' : ''));
+                            const medal = place === 1 ? '🥇 ТОП-1' : (place === 2 ? '🥈 ТОП-2' : (place === 3 ? '🥉 ТОП-3' : `#${place}`));
+                            return `
+                                <div class="krk-shame-card ${topCls}">
+                                    <div class="krk-shame-rank">${medal}</div>
+                                    <div class="krk-shame-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
+                                    <div class="krk-shame-count">Испорчено ивентов: <b>${item.spoiledCount}</b> (за 30 дн.)</div>
+                                    <div class="krk-shame-events">Ивенты: ${item.eventIds.map(id => `#${esc(id)}`).join(', ')}</div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+
+                panel.querySelectorAll('.krk-nick-copy').forEach(nickEl => {
+                    nickEl.onclick = async () => {
+                        const nick = nickEl.getAttribute('data-nick') || '';
+                        if (!nick) return;
+                        await copyToClipboard(`[${nick}]`);
+                        nickEl.classList.add('krk-nick-copied');
+                        setTimeout(() => nickEl.classList.remove('krk-nick-copied'), 650);
+                        $('krk-status').textContent = `Скопировано в буфер: [${nick}]`;
+                    };
+                });
+            }
+        }
+
+        $('krk-tab-sum').onclick = () => setKrakenSubTab('sum');
+        $('krk-tab-det').onclick = () => setKrakenSubTab('det');
+        $('krk-tab-hist').onclick = () => setKrakenSubTab('hist');
+        $('krk-tab-shame').onclick = () => setKrakenSubTab('shame');
+
+        // Hook into completion of start() without touching its core scan loop
+        const origStartBtnClick = $('krk-start-btn').onclick;
+        $('krk-start-btn').onclick = async () => {
+            await origStartBtnClick();
+            if (!stopFlag && rawResults.length > 0) {
+                await saveEventToD1($('krk-url-input').value.trim());
+            } else if (!stopFlag && extractEventId($('krk-url-input').value.trim())) {
+                await saveEventToD1($('krk-url-input').value.trim());
+            }
+        };
+
+        fetchSavedEventsFromD1();
         renderAchievements();
     })();
 
