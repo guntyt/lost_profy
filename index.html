@@ -1320,6 +1320,65 @@
         }
 
 
+
+        /* Кнопки История и Доска позора в правом верхнем углу панели ачивок */
+        .krk-top-sub-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .krk-top-sub-btn {
+            background: #2b2b36;
+            border: 2px solid #3f3f4e;
+            border-radius: 8px;
+            padding: 6px 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-width: 78px;
+            color: #ddd;
+            font-size: 11px;
+            font-weight: bold;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+        }
+        .krk-top-sub-btn:hover {
+            border-color: #ff9800;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+        .krk-top-sub-btn.active {
+            border-color: #ff9800;
+            color: #ffcc00;
+            background: #353542;
+            box-shadow: 0 0 12px rgba(255, 152, 0, 0.35);
+        }
+        .krk-top-sub-btn img {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            border-radius: 4px;
+            display: block;
+        }
+        .krk-history-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed #3f3f4e;
+        }
+        .krk-history-event-num {
+            font-size: 11px;
+            color: #9aa0a6;
+            font-weight: bold;
+        }
+
         /* ==================== НАДСТРОЙКА: ИСТОРИЯ ИВЕНТОВ И ДОСКА ПОЗОРА (30 ДНЕЙ) ==================== */
         .krk-addon-panel {
             margin-top: 14px;
@@ -1700,10 +1759,24 @@
         </details>
     </div>
 
-    <!-- Горизонтальная панель ачивок -->
+    <!-- Горизонтальная панель ачивок + кнопки Истории и Доски позора справа -->
     <div id="krk-ach-card" class="krk-card">
-        <div class="krk-ach-title">🏆 Условия и достижения сражения</div>
-        <div id="krk-ach-row" class="krk-ach-row"></div>
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:260px;">
+                <div class="krk-ach-title">🏆 Условия и достижения сражения</div>
+                <div id="krk-ach-row" class="krk-ach-row"></div>
+            </div>
+            <div class="krk-top-sub-group">
+                <button id="krk-tab-hist" class="krk-top-sub-btn" type="button" title="История ивентов">
+                    <img src="images/history_kraken.png" alt="История" onerror="this.style.display='none'">
+                    <span>История</span>
+                </button>
+                <button id="krk-tab-shame" class="krk-top-sub-btn" type="button" title="Доска позора">
+                    <img src="images/shame_kraken.png" alt="Доска позора" onerror="this.style.display='none'">
+                    <span>Доска позора</span>
+                </button>
+            </div>
+        </div>
     </div>
 
     <div id="krk-info-card" class="krk-card hidden">
@@ -1725,8 +1798,6 @@
             <div class="krk-row">
                 <button id="krk-tab-sum" class="krk-btn">По персонажам</button>
                 <button id="krk-tab-det" class="krk-btn krk-btn-gray">Подробно по боям</button>
-                <button id="krk-tab-hist" class="krk-btn krk-btn-gray" title="Сохранённые ивенты из базы">История ивентов</button>
-                <button id="krk-tab-shame" class="krk-btn krk-btn-gray" title="Топ-20 по испорченным ивентам за 30 дней (от 3 ивентов)">Доска позора</button>
                 <button id="krk-copy-viol-btn" class="krk-btn krk-btn-orange" disabled title="скопировать в буфер обмена">Нарушители</button>
                 <button id="krk-copy-btn" class="krk-btn krk-btn-gray" disabled>Скопировать</button>
                 <button id="krk-txt-btn" class="krk-btn krk-btn-gray" disabled>.TXT</button>
@@ -3555,12 +3626,45 @@
             return board.slice(0, SHAME_MAX_PLACES);
         }
 
+        let openedFromHistory = false;
+
+        function ensureHistoryBackButton() {
+            let backBtn = $('krk-back-to-history-btn');
+            if (!backBtn) {
+                backBtn = document.createElement('button');
+                backBtn.id = 'krk-back-to-history-btn';
+                backBtn.type = 'button';
+                backBtn.className = 'krk-btn krk-btn-orange hidden';
+                backBtn.textContent = '← Назад';
+                backBtn.title = 'Вернуться к списку ивентов';
+                backBtn.onclick = () => {
+                    openedFromHistory = false;
+                    backBtn.classList.add('hidden');
+                    setKrakenSubTab('hist');
+                };
+                const tabSum = $('krk-tab-sum');
+                if (tabSum && tabSum.parentNode) {
+                    tabSum.parentNode.insertBefore(backBtn, tabSum);
+                }
+            }
+            if (openedFromHistory && (tab === 'sum' || tab === 'det')) {
+                backBtn.classList.remove('hidden');
+            } else {
+                backBtn.classList.add('hidden');
+            }
+        }
+
         function setKrakenSubTab(nextTab) {
             tab = nextTab;
+            if (tab === 'hist' || tab === 'shame') {
+                openedFromHistory = false;
+            }
             $('krk-tab-sum').className = tab === 'sum' ? 'krk-btn' : 'krk-btn krk-btn-gray';
             $('krk-tab-det').className = tab === 'det' ? 'krk-btn' : 'krk-btn krk-btn-gray';
-            $('krk-tab-hist').className = tab === 'hist' ? 'krk-btn' : 'krk-btn krk-btn-gray';
-            $('krk-tab-shame').className = tab === 'shame' ? 'krk-btn' : 'krk-btn krk-btn-gray';
+            $('krk-tab-hist').className = tab === 'hist' ? 'krk-top-sub-btn active' : 'krk-top-sub-btn';
+            $('krk-tab-shame').className = tab === 'shame' ? 'krk-top-sub-btn active' : 'krk-top-sub-btn';
+
+            ensureHistoryBackButton();
 
             if (tab === 'hist' || tab === 'shame') {
                 $('krk-output').classList.add('hidden');
@@ -3574,10 +3678,25 @@
             }
         }
 
+        function formatEventCardTitle(ev) {
+            const infoMap = new Map((ev.krakenInfo || []).map(i => [i.label, i.value]));
+            const arrival = infoMap.get('Приход Кракена') || '';
+            const defeated = infoMap.get('Повержен') || ev.summaryInfo?.defeatedAt || '';
+            if (arrival) return arrival;
+            if (ev.savedAt) {
+                const d = new Date(Number(ev.savedAt));
+                const datePart = d.toLocaleDateString('ru-RU');
+                const timePart = defeated || d.toLocaleTimeString('ru-RU');
+                return `${datePart}, ${timePart}`;
+            }
+            return `Ивент #${ev.eventId}`;
+        }
+
         function loadSavedEventIntoScanner(eventId) {
             const ev = savedEventsCache.find(item => String(item.eventId) === String(eventId));
             if (!ev) return;
 
+            openedFromHistory = true;
             $('krk-url-input').value = ev.url || `https://www.ereality.ru/event_kraken.php?id=${ev.eventId}`;
             krakenInfo = Array.isArray(ev.krakenInfo) ? ev.krakenInfo : [];
             renderKrakenInfo();
@@ -3632,25 +3751,24 @@
                 panel.innerHTML = `
                     <div class="krk-addon-head">
                         <span class="krk-addon-title">📜 История проверенных ивентов (${savedEventsCache.length})</span>
-                        <span class="krk-addon-sub">Кликни «Открыть», чтобы посмотреть без повторного сканирования</span>
                     </div>
                     <div class="krk-history-list">
                         ${savedEventsCache.map(ev => {
-                            const dtStr = ev.savedAt ? new Date(Number(ev.savedAt)).toLocaleString('ru-RU') : '';
+                            const cardTitle = formatEventCardTitle(ev);
                             const durStr = ev.summaryInfo?.duration ? ` · ${esc(ev.summaryInfo.duration)}` : '';
                             const partStr = ev.summaryInfo?.participants ? ` · ${esc(ev.summaryInfo.participants)}` : '';
                             return `
                                 <div class="krk-history-item">
                                     <div class="krk-history-top">
-                                        <span class="krk-history-id">Ивент #${esc(ev.eventId)}</span>
+                                        <span class="krk-history-id">${esc(cardTitle)}</span>
                                         <span class="krk-history-badge">Нарушений: ${Number(ev.violationsCount || 0)}</span>
                                     </div>
                                     <div class="krk-history-meta">
                                         Боёв: <b>${Number(ev.battlesCount || 0)}</b>${durStr}${partStr}
-                                        ${dtStr ? `<div>Сохранено: ${esc(dtStr)}</div>` : ''}
                                     </div>
-                                    <div class="krk-row" style="margin-top:4px;">
+                                    <div class="krk-history-footer">
                                         <button class="krk-btn krk-btn-green" style="padding:5px 10px; font-size:12px;" data-open-event="${esc(ev.eventId)}">Открыть</button>
+                                        <span class="krk-history-event-num">Ивент #${esc(ev.eventId)}</span>
                                     </div>
                                 </div>
                             `;
