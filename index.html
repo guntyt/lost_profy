@@ -2974,24 +2974,25 @@
                 battleMetrics.actorBattles.get(name).add(String(battleId));
             };
 
-            // Собираем всех игроков боя из <start><player .../></start> (даже если они не кастовали приёмы/благословения)
-            for (const pl of root.querySelectorAll('start player')) {
-                const pid = pl.getAttribute('id') || pl.getAttribute('name');
-                const team = pl.getAttribute('t');
+            // Собираем всех игроков боя из <player> (даже если они не кастовали приёмы/благословения)
+            for (const pl of root.querySelectorAll('player')) {
+                const pName = pl.getAttribute('name') || pl.getAttribute('nick') || pl.getAttribute('login') || pl.getAttribute('title') || pl.textContent || '';
+                const pid = pl.getAttribute('id') || pName;
+                const team = pl.getAttribute('t') || pl.getAttribute('team') || '';
                 if (pid && team !== '2') {
                     battleMetrics.playerIds.add(pid);
                 }
-                if (team !== '2') {
-                    recordActorInBattle(pl.getAttribute('name') || '');
+                if (team !== '2' && pName) {
+                    recordActorInBattle(pName);
                 }
             }
 
-            // Также фиксируем участников из любых логов/атак (на случай входа в бой по ходу раундов)
-            for (const elAny of root.querySelectorAll('log, attack, spell, scroll, potion, bless, summon')) {
-                const p1 = elAny.getAttribute('p1') || elAny.getAttribute('actor') || '';
-                const p2 = elAny.getAttribute('p2') || elAny.getAttribute('target') || '';
-                if (p1) recordActorInBattle(p1);
-                if (p2) recordActorInBattle(p2);
+            // Также фиксируем участников из любых узлов с p1/p2/actor/from/user/name1/target/to
+            for (const elAny of root.querySelectorAll('*')) {
+                for (const attrName of ['p1', 'p2', 'actor', 'from', 'user', 'name1', 'target', 'to']) {
+                    const val = elAny.getAttribute(attrName);
+                    if (val) recordActorInBattle(val);
+                }
             }
 
             // Проверяем гибель игроков в бою (теги dead/death/defeat, флаг dead на attack, hp с 0 и строки «Повержены: ...»)
@@ -3928,7 +3929,8 @@
 
         function getEventsWithCurrentLive() {
             const list = [...savedEventsCache];
-            const currentEventId = extractEventId($('krk-url-input')?.value || '');
+            const currentEventId = extractEventId($('krk-url-input')?.value || '') ||
+                (rawResults[0]?.battleId ? `live_${rawResults[0].battleId}` : '');
             if (!currentEventId) return list;
 
             const hasLiveData = rawResults.length > 0 || (battleMetrics && battleMetrics.actorBattles && battleMetrics.actorBattles.size > 0);
