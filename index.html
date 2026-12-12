@@ -1859,8 +1859,8 @@
     </div>
 
     <div class="krk-card">
-        <div class="krk-row" style="justify-content: space-between;">
-            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; flex:1; min-width:300px;">
+        <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
                 <div id="krk-stats" class="krk-stats">
                     <span>Боёв: <b>0 / 0</b></span>
                     <span>Страниц: <b>0</b></span>
@@ -1870,12 +1870,12 @@
                     <span class="c-green">Благословений: <b>0</b></span>
                     <span>Персонажей: <b>0</b></span>
                 </div>
-                <div class="krk-nick-search-box" title="Поиск статистики персонажа по всем сохранённым ивентам">
-                    <input id="krk-global-nick-input" class="krk-nick-search-input" type="text" placeholder="Поиск по нику (все ивенты)...">
-                    <button id="krk-global-nick-btn" class="krk-btn krk-btn-orange" type="button" style="padding:5px 10px; font-size:12px;">Найти</button>
+                <div class="krk-nick-search-box" title="Поиск статистики персонажа по всем сохранённым ивентам и боям">
+                    <input id="krk-global-nick-input" class="krk-nick-search-input" type="text" placeholder="Поиск по нику...">
+                    <button id="krk-global-nick-btn" class="krk-btn krk-btn-orange" type="button" style="padding:6px 12px; font-size:12.5px;">Найти</button>
                 </div>
             </div>
-            <div class="krk-row">
+            <div class="krk-row" style="justify-content:flex-end;">
                 <button id="krk-tab-sum" class="krk-btn">По персонажам</button>
                 <button id="krk-tab-det" class="krk-btn krk-btn-gray">Подробно по боям</button>
                 <button id="krk-copy-viol-btn" class="krk-btn krk-btn-orange" disabled title="скопировать в буфер обмена">Нарушители</button>
@@ -3588,11 +3588,17 @@
             };
 
             const seenAllKeys = new Set();
+            const allBattleIdsSet = new Set();
             for (const r of rawResults) {
+                if (r.battleId) allBattleIdsSet.add(String(r.battleId));
                 const fullKey = `${r.battleId}|${r.pageNum}|${r.round}|${r.actor}|${r.action}|${r.target}`;
                 if (!seenAllKeys.has(fullKey) && r.actor) {
                     seenAllKeys.add(fullKey);
                     const st = ensureActorStat(String(r.actor));
+                    if (!st.battles) st.battles = [];
+                    if (r.battleId && !st.battles.includes(String(r.battleId))) {
+                        st.battles.push(String(r.battleId));
+                    }
                     if (isBless(r.category)) {
                         st.blessings++;
                     } else if (
@@ -3638,7 +3644,8 @@
                     participants: infoMap.get('Участников') || '',
                     prizePool: infoMap.get('Призовой фонд') || ''
                 },
-                battlesCount: meta.totalBattles || 0,
+                battlesCount: meta.totalBattles || allBattleIdsSet.size || 0,
+                battleIds: [...allBattleIdsSet],
                 violationsCount: allRecords.length,
                 violators: [...violByActor.entries()].map(([actor, count]) => ({ actor, count })),
                 actorStats: [...actorStatsMap.values()],
@@ -3774,6 +3781,7 @@
             const needle = String(nickQuery || '').trim().toLowerCase();
             const matchedEvents = new Set();
             const spoiledEvents = new Set();
+            const matchedBattles = new Set();
             let totalSpellsAndScrolls = 0;
             let totalBlessings = 0;
             let matchedExactNick = '';
@@ -3784,6 +3792,7 @@
                 let spoiledInEvent = false;
                 let evSpellsScrolls = 0;
                 let evBless = 0;
+                const evBattlesForActor = new Set();
 
                 if (Array.isArray(ev.actorStats) && ev.actorStats.length) {
                     for (const st of ev.actorStats) {
@@ -3796,11 +3805,16 @@
                             evSpellsScrolls += Number(st.spellsAndScrolls || 0);
                             evBless += Number(st.blessings || 0);
                             if (Number(st.violations || 0) > 0) spoiledInEvent = true;
+                            if (Array.isArray(st.battles)) {
+                                for (const b of st.battles) {
+                                    if (b) evBattlesForActor.add(String(b));
+                                }
+                            }
                         }
                     }
                 }
 
-                if (!foundInEvent && Array.isArray(ev.records)) {
+                if (Array.isArray(ev.records)) {
                     for (const rec of ev.records) {
                         const actorName = String(rec.actor || '');
                         if (actorName.toLowerCase().includes(needle)) {
@@ -3808,17 +3822,22 @@
                             if (!matchedExactNick || actorName.toLowerCase() === needle) {
                                 matchedExactNick = actorName;
                             }
-                            if (isBless(rec.category)) {
-                                evBless++;
-                            } else {
-                                evSpellsScrolls++;
+                            if (rec.battleId) evBattlesForActor.add(String(rec.battleId));
+                            if (!Array.isArray(ev.actorStats) || !ev.actorStats.length) {
+                                if (isBless(rec.category)) {
+                                    evBless++;
+                                } else {
+                                    evSpellsScrolls++;
+                                }
+                            }
+                            if (isViolation(rec.category)) {
                                 spoiledInEvent = true;
                             }
                         }
                     }
                 }
 
-                if (!foundInEvent && Array.isArray(ev.violators)) {
+                if (Array.isArray(ev.violators)) {
                     for (const v of ev.violators) {
                         const actorName = String(v.actor || '');
                         if (actorName.toLowerCase().includes(needle) && Number(v.count || 0) > 0) {
@@ -3835,6 +3854,9 @@
                     matchedEvents.add(evId);
                     totalSpellsAndScrolls += evSpellsScrolls;
                     totalBlessings += evBless;
+                    for (const b of evBattlesForActor) {
+                        matchedBattles.add(b);
+                    }
                 }
                 if (spoiledInEvent) {
                     spoiledEvents.add(evId);
@@ -3845,10 +3867,12 @@
                 displayNick: matchedExactNick || nickQuery.trim(),
                 eventsCount: matchedEvents.size,
                 spoiledEventsCount: spoiledEvents.size,
+                battlesCount: matchedBattles.size,
                 spellsAndScrollsCount: totalSpellsAndScrolls,
                 blessingsCount: totalBlessings,
                 eventIds: [...matchedEvents].sort((a, b) => Number(b) - Number(a)),
-                spoiledEventIds: [...spoiledEvents].sort((a, b) => Number(b) - Number(a))
+                spoiledEventIds: [...spoiledEvents].sort((a, b) => Number(b) - Number(a)),
+                battleIds: [...matchedBattles].sort((a, b) => Number(b) - Number(a))
             };
         }
 
@@ -3959,6 +3983,10 @@
                                 <span class="krk-nick-metric-val" style="color:#ff8a80;">${st.spoiledEventsCount}</span>
                             </div>
                             <div class="krk-nick-metric">
+                                <span class="krk-nick-metric-label">Боёв с участием</span>
+                                <span class="krk-nick-metric-val" style="color:#64b5f6;">${st.battlesCount}</span>
+                            </div>
+                            <div class="krk-nick-metric">
                                 <span class="krk-nick-metric-label">Приёмов и свитков</span>
                                 <span class="krk-nick-metric-val" style="color:#ffcc00;">${st.spellsAndScrollsCount}</span>
                             </div>
@@ -3968,8 +3996,9 @@
                             </div>
                         </div>
                         <div class="krk-nick-events-list">
-                            <div><b>Участвовал в ивентах:</b> ${st.eventIds.length ? st.eventIds.map(id => `#${esc(id)}`).join(', ') : 'нет записей'}</div>
+                            <div><b>Все ивенты с участием:</b> ${st.eventIds.length ? st.eventIds.map(id => `#${esc(id)}`).join(', ') : 'нет записей'}</div>
                             <div><b>Испорченные ивенты:</b> ${st.spoiledEventIds.length ? st.spoiledEventIds.map(id => `#${esc(id)}`).join(', ') : 'нет'}</div>
+                            <div><b>Бои:</b> ${st.battleIds.length ? st.battleIds.map(b => `<a href="https://www.ereality.ru/log/#id${esc(b)}/page1" target="_blank" style="color:#64b5f6; text-decoration:none; font-weight:bold;">${esc(b)}</a>`).join(', ') : 'нет данных'}</div>
                         </div>
                     </div>
                 `;
