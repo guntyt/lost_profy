@@ -4130,17 +4130,25 @@
                             return;
                         }
                         bfBtn.disabled = true;
+                        const progEl = document.createElement('div');
+                        progEl.style.cssText = 'margin-top:8px; font-size:12px; color:#ffcc00; font-weight:bold;';
+                        bfBtn.parentNode.appendChild(progEl);
+
                         for (let i = 0; i < toRescan.length; i++) {
                             const ev = toRescan[i];
                             const evUrl = ev.url || `https://www.ereality.ru/event_kraken.php?id=${ev.eventId}`;
-                            $('krk-status').textContent = `Обновляю ивент #${ev.eventId} (${i + 1}/${toRescan.length})...`;
+                            const msg = `Обновляю ивент #${ev.eventId} (${i + 1} из ${toRescan.length})...`;
+                            $('krk-status').textContent = msg;
+                            progEl.textContent = msg;
                             $('krk-url-input').value = evUrl;
                             await start();
                             if (stopFlag) break;
                             await saveEventToD1(evUrl);
                         }
                         bfBtn.disabled = false;
-                        setKrakenSubTab('nick');
+                        if (tab === 'nick') {
+                            renderAddonPanel();
+                        }
                     };
                 }
                 return;
