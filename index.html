@@ -2784,7 +2784,7 @@
             if (isPotionAction(iconCls, text)) {
                 return 'Зелье / Хил';
             }
-            if (/ман[аыу]?:|энерг(?:ия|ии)?:|\bод:\s*[+-]?\d/i.test(text)) {
+            if (/ман[аыу]?:|энерг(?:ия|ии)?:|(?:^|[^а-яёa-z0-9_])од:\s*[+-]?\d/i.test(text)) {
                 return 'Мана / Энергия';
             }
             if (iconCls.includes('scroll')) {
@@ -2822,7 +2822,7 @@
             const info = [];
             const lines = (doc.body?.textContent || '').split(/\r?\n/).map(clean).filter(Boolean);
             for (const line of lines) {
-                if (/^Приход Кракена\b/i.test(line)) {
+                if (/^Приход Кракена(?:\s|:|$)/i.test(line)) {
                     info.push({ label: 'Приход Кракена', value: line.replace(/^Приход Кракена\s*:?\s*/i, '') });
                 } else if (/^Повержен:/i.test(line)) {
                     info.push({ label: 'Повержен', value: line.replace(/^Повержен:\s*/i, '').replace(/\.$/, '') });
@@ -3585,6 +3585,21 @@
             if (Array.isArray(parsedLocal)) savedEventsCache = parsedLocal;
         } catch (e) {}
 
+        function parseKrakenDateToTs(str) {
+            const m = String(str || '').match(/(\d{2})\.(\d{2})\.(\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+            if (!m) return 0;
+            const d = Number(m[1]), mo = Number(m[2]) - 1, y = Number(m[3]);
+            const hh = Number(m[4] || 0), mm = Number(m[5] || 0), ss = Number(m[6] || 0);
+            const dt = new Date(y, mo, d, hh, mm, ss);
+            return Number.isNaN(dt.getTime()) ? 0 : dt.getTime();
+        }
+
+        function getEventTimestamp(ev) {
+            const infoMap = new Map((ev?.krakenInfo || []).map(i => [i.label, i.value]));
+            const fromArrival = parseKrakenDateToTs(infoMap.get('Приход Кракена') || '');
+            return fromArrival || Number(ev?.savedAt || 0);
+        }
+
         function extractEventId(raw) {
             const m = String(raw || '').match(/event_kraken\.php\?[^#]*\bid=(\d+)/i) ||
                       String(raw || '').match(/[?&]id=(\d+)/i) ||
@@ -3688,11 +3703,11 @@
             }
 
             const infoMap = new Map(krakenInfo.map(i => [i.label, i.value]));
-            const nowTs = Date.now();
+            const eventTs = parseKrakenDateToTs(infoMap.get('Приход Кракена') || '') || Date.now();
             const payload = {
                 eventId: Number(eventId),
                 url: rawUrl,
-                savedAt: nowTs,
+                savedAt: eventTs,
                 krakenInfo: krakenInfo,
                 summaryInfo: {
                     defeatedAt: infoMap.get('Повержен') || '',
@@ -3758,7 +3773,7 @@
             const actorSpoiledEvents = new Map();
 
             for (const ev of eventsList) {
-                const evTime = Number(ev.savedAt || 0);
+                const evTime = getEventTimestamp(ev);
                 if (evTime && evTime < cutoff) continue;
 
                 const evId = String(ev.eventId);
@@ -4182,9 +4197,15 @@
                     return;
                 }
 
+                const missingDateCount = savedEventsCache.filter(ev => {
+                    const infoMap = new Map((ev.krakenInfo || []).map(i => [i.label, i.value]));
+                    return !infoMap.get('Приход Кракена');
+                }).length;
+
                 panel.innerHTML = `
                     <div class="krk-addon-head">
                         <span class="krk-addon-title">📜 История проверенных ивентов (${savedEventsCache.length})</span>
+                        ${missingDateCount > 0 ? `<button id="krk-fix-dates-btn" type="button" class="krk-btn krk-btn-orange" style="padding:5px 10px; font-size:12px;" title="Быстро подтянуть реальные даты ивентов без перепроверки боёв">Исправить даты (${missingDateCount})</button>` : ''}
                     </div>
                     <div class="krk-history-list">
                         ${savedEventsCache.map(ev => {
@@ -4213,6 +4234,74 @@
                 panel.querySelectorAll('[data-open-event]').forEach(btn => {
                     btn.onclick = () => loadSavedEventIntoScanner(btn.getAttribute('data-open-event'));
                 });
+
+                const fixDatesBtn = $('krk-fix-dates-btn');
+                if (fixDatesBtn) {
+                    fixDatesBtn.onclick = async () => {
+                        if (running) return;
+                        const toFix = savedEventsCache.filter(ev => {
+                            const infoMap = new Map((ev.krakenInfo || []).map(i => [i.label, i.value]));
+                            return !infoMap.get('Приход Кракена');
+                        });
+                        if (!toFix.length) return;
+
+                        fixDatesBtn.disabled = true;
+                        let done = 0;
+                        let ok = 0;
+                        let cursor = 0;
+                        const total = toFix.length;
+
+                        const worker = async () => {
+                            while (cursor < total) {
+                                const idx = cursor++;
+                                const ev = toFix[idx];
+                                const evUrl = (ev.url || `https://www.ereality.ru/event_kraken.php?id=${ev.eventId}`)
+                                    .replace(/^http:\/\/(?:www\.)?ereality\.ru/i, 'https://www.ereality.ru')
+                                    .replace(/^https:\/\/ereality\.ru/i, 'https://www.ereality.ru');
+                                try {
+                                    const html = await fetchViaProxy(evUrl);
+                                    const parsed = parseEventPage(html);
+                                    const infoMap = new Map((parsed.krakenInfo || []).map(i => [i.label, i.value]));
+                                    const arrival = infoMap.get('Приход Кракена') || '';
+                                    if (arrival) {
+                                        const realTs = parseKrakenDateToTs(arrival) || Number(ev.savedAt || Date.now());
+                                        const updated = {
+                                            ...ev,
+                                            url: evUrl,
+                                            savedAt: realTs,
+                                            krakenInfo: parsed.krakenInfo.length ? parsed.krakenInfo : (ev.krakenInfo || []),
+                                            summaryInfo: {
+                                                ...(ev.summaryInfo || {}),
+                                                defeatedAt: infoMap.get('Повержен') || ev.summaryInfo?.defeatedAt || '',
+                                                duration: infoMap.get('Продолжительность') || ev.summaryInfo?.duration || '',
+                                                participants: infoMap.get('Участников') || ev.summaryInfo?.participants || '',
+                                                prizePool: infoMap.get('Призовой фонд') || ev.summaryInfo?.prizePool || ''
+                                            }
+                                        };
+                                        upsertLocalEvent(updated);
+                                        await fetch(`${proxyBase}/api/event`, {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify(updated)
+                                        });
+                                        ok++;
+                                    }
+                                } catch (e) {
+                                    console.warn(`Не удалось обновить дату ивента #${ev.eventId}:`, e);
+                                } finally {
+                                    done++;
+                                    fixDatesBtn.textContent = `Обновляю даты: ${done}/${total}...`;
+                                    $('krk-status').textContent = `Обновление дат ивентов: ${done}/${total} (обновлено: ${ok})`;
+                                }
+                            }
+                        };
+
+                        await Promise.all(Array.from({ length: Math.min(6, total) }, () => worker()));
+                        await fetchSavedEventsFromD1();
+                        $('krk-status').textContent = `Готово! Обновлены реальные даты у ${ok} из ${total} ивентов.`;
+                        if (tab === 'hist') renderAddonPanel();
+                    };
+                }
             } else {
                 const board = computeHallOfShame(savedEventsCache);
                 if (!board.length) {
