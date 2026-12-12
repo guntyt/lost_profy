@@ -1321,6 +1321,80 @@
 
 
 
+
+        /* Поиск по нику по всем сохранённым ивентам (справа в верхней строке статистики) */
+        .krk-nick-search-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: auto;
+        }
+        .krk-nick-search-input {
+            background: #1e1e24;
+            color: #f5f5f5;
+            border: 1px solid #48485a;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 12.5px;
+            width: 175px;
+        }
+        .krk-nick-search-input:focus {
+            outline: none;
+            border-color: #ff9800;
+        }
+        .krk-nick-profile-card {
+            background: #2b2b36;
+            border: 1px solid #48485a;
+            border-radius: 8px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .krk-nick-profile-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-bottom: 1px solid #3f3f4e;
+            padding-bottom: 8px;
+        }
+        .krk-nick-profile-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+        .krk-nick-metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 10px;
+        }
+        .krk-nick-metric {
+            background: #1e1e24;
+            border: 1px solid #3f3f4e;
+            border-radius: 6px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .krk-nick-metric-label {
+            font-size: 11px;
+            color: #9aa0a6;
+            text-transform: uppercase;
+        }
+        .krk-nick-metric-val {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+        }
+        .krk-nick-events-list {
+            font-size: 12px;
+            color: #ccc;
+            line-height: 1.5;
+        }
+
         /* Кнопки История и Доска позора в правом верхнем углу панели ачивок */
         .krk-top-sub-group {
             display: flex;
@@ -1786,14 +1860,20 @@
 
     <div class="krk-card">
         <div class="krk-row" style="justify-content: space-between;">
-            <div id="krk-stats" class="krk-stats">
-                <span>Боёв: <b>0 / 0</b></span>
-                <span>Страниц: <b>0</b></span>
-                <span>Время: <b>0 с</b></span>
-                <span class="c-red">Нарушений: <b>0</b></span>
-                <span class="c-blue">Разрешено: <b>0</b></span>
-                <span class="c-green">Благословений: <b>0</b></span>
-                <span>Персонажей: <b>0</b></span>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; flex:1; min-width:300px;">
+                <div id="krk-stats" class="krk-stats">
+                    <span>Боёв: <b>0 / 0</b></span>
+                    <span>Страниц: <b>0</b></span>
+                    <span>Время: <b>0 с</b></span>
+                    <span class="c-red">Нарушений: <b>0</b></span>
+                    <span class="c-blue">Разрешено: <b>0</b></span>
+                    <span class="c-green">Благословений: <b>0</b></span>
+                    <span>Персонажей: <b>0</b></span>
+                </div>
+                <div class="krk-nick-search-box" title="Поиск статистики персонажа по всем сохранённым ивентам">
+                    <input id="krk-global-nick-input" class="krk-nick-search-input" type="text" placeholder="Поиск по нику (все ивенты)...">
+                    <button id="krk-global-nick-btn" class="krk-btn krk-btn-orange" type="button" style="padding:5px 10px; font-size:12px;">Найти</button>
+                </div>
             </div>
             <div class="krk-row">
                 <button id="krk-tab-sum" class="krk-btn">По персонажам</button>
@@ -3494,13 +3574,45 @@
             const violByActor = new Map();
             const allRecords = [];
 
+            const actorStatsMap = new Map();
+            const ensureActorStat = (nick) => {
+                if (!actorStatsMap.has(nick)) {
+                    actorStatsMap.set(nick, {
+                        actor: nick,
+                        violations: 0,
+                        spellsAndScrolls: 0,
+                        blessings: 0
+                    });
+                }
+                return actorStatsMap.get(nick);
+            };
+
+            const seenAllKeys = new Set();
             for (const r of rawResults) {
+                const fullKey = `${r.battleId}|${r.pageNum}|${r.round}|${r.actor}|${r.action}|${r.target}`;
+                if (!seenAllKeys.has(fullKey) && r.actor) {
+                    seenAllKeys.add(fullKey);
+                    const st = ensureActorStat(String(r.actor));
+                    if (isBless(r.category)) {
+                        st.blessings++;
+                    } else if (
+                        r.category === 'Приём' ||
+                        r.category === 'Свиток' ||
+                        r.category === 'Свиток (урон)' ||
+                        r.category === 'Нарушение / Прочее'
+                    ) {
+                        st.spellsAndScrolls++;
+                    }
+                }
+
                 if (!isViolation(r.category)) continue;
-                const k = `${r.battleId}|${r.pageNum}|${r.round}|${r.actor}|${r.action}|${r.target}`;
-                if (uniqueViolKeys.has(k)) continue;
-                uniqueViolKeys.add(k);
+                if (uniqueViolKeys.has(fullKey)) continue;
+                uniqueViolKeys.add(fullKey);
 
                 violByActor.set(r.actor, (violByActor.get(r.actor) || 0) + 1);
+                if (r.actor) {
+                    ensureActorStat(String(r.actor)).violations++;
+                }
                 allRecords.push({
                     battleId: String(r.battleId || ''),
                     pageNum: Number(r.pageNum || 1),
@@ -3529,6 +3641,7 @@
                 battlesCount: meta.totalBattles || 0,
                 violationsCount: allRecords.length,
                 violators: [...violByActor.entries()].map(([actor, count]) => ({ actor, count })),
+                actorStats: [...actorStatsMap.values()],
                 records: allRecords
             };
 
@@ -3565,6 +3678,7 @@
                                 battlesCount: Number(ev.battlesCount || 0),
                                 violationsCount: Number(ev.violationsCount || 0),
                                 violators: Array.isArray(ev.violators) ? ev.violators : [],
+                                actorStats: Array.isArray(ev.actorStats) ? ev.actorStats : [],
                                 records: Array.isArray(ev.records) ? ev.records : []
                             });
                         }
@@ -3654,9 +3768,100 @@
             }
         }
 
+        let activeNickSearch = '';
+
+        function computeNickStatsAcrossEvents(nickQuery, eventsList) {
+            const needle = String(nickQuery || '').trim().toLowerCase();
+            const matchedEvents = new Set();
+            const spoiledEvents = new Set();
+            let totalSpellsAndScrolls = 0;
+            let totalBlessings = 0;
+            let matchedExactNick = '';
+
+            for (const ev of eventsList) {
+                const evId = String(ev.eventId);
+                let foundInEvent = false;
+                let spoiledInEvent = false;
+                let evSpellsScrolls = 0;
+                let evBless = 0;
+
+                if (Array.isArray(ev.actorStats) && ev.actorStats.length) {
+                    for (const st of ev.actorStats) {
+                        const actorName = String(st.actor || '');
+                        if (actorName.toLowerCase().includes(needle)) {
+                            foundInEvent = true;
+                            if (!matchedExactNick || actorName.toLowerCase() === needle) {
+                                matchedExactNick = actorName;
+                            }
+                            evSpellsScrolls += Number(st.spellsAndScrolls || 0);
+                            evBless += Number(st.blessings || 0);
+                            if (Number(st.violations || 0) > 0) spoiledInEvent = true;
+                        }
+                    }
+                }
+
+                if (!foundInEvent && Array.isArray(ev.records)) {
+                    for (const rec of ev.records) {
+                        const actorName = String(rec.actor || '');
+                        if (actorName.toLowerCase().includes(needle)) {
+                            foundInEvent = true;
+                            if (!matchedExactNick || actorName.toLowerCase() === needle) {
+                                matchedExactNick = actorName;
+                            }
+                            if (isBless(rec.category)) {
+                                evBless++;
+                            } else {
+                                evSpellsScrolls++;
+                                spoiledInEvent = true;
+                            }
+                        }
+                    }
+                }
+
+                if (!foundInEvent && Array.isArray(ev.violators)) {
+                    for (const v of ev.violators) {
+                        const actorName = String(v.actor || '');
+                        if (actorName.toLowerCase().includes(needle) && Number(v.count || 0) > 0) {
+                            foundInEvent = true;
+                            spoiledInEvent = true;
+                            if (!matchedExactNick || actorName.toLowerCase() === needle) {
+                                matchedExactNick = actorName;
+                            }
+                        }
+                    }
+                }
+
+                if (foundInEvent) {
+                    matchedEvents.add(evId);
+                    totalSpellsAndScrolls += evSpellsScrolls;
+                    totalBlessings += evBless;
+                }
+                if (spoiledInEvent) {
+                    spoiledEvents.add(evId);
+                }
+            }
+
+            return {
+                displayNick: matchedExactNick || nickQuery.trim(),
+                eventsCount: matchedEvents.size,
+                spoiledEventsCount: spoiledEvents.size,
+                spellsAndScrollsCount: totalSpellsAndScrolls,
+                blessingsCount: totalBlessings,
+                eventIds: [...matchedEvents].sort((a, b) => Number(b) - Number(a)),
+                spoiledEventIds: [...spoiledEvents].sort((a, b) => Number(b) - Number(a))
+            };
+        }
+
+        function openGlobalNickSearch() {
+            const val = ($('krk-global-nick-input')?.value || '').trim();
+            if (!val) return;
+            activeNickSearch = val;
+            setKrakenSubTab('nick');
+        }
+
         function setKrakenSubTab(nextTab) {
             tab = nextTab;
-            if (tab === 'hist' || tab === 'shame') {
+            if (tab === 'hist' || tab === 'shame' || tab === 'nick') {
                 openedFromHistory = false;
             }
             $('krk-tab-sum').className = tab === 'sum' ? 'krk-btn' : 'krk-btn krk-btn-gray';
@@ -3666,7 +3871,7 @@
 
             ensureHistoryBackButton();
 
-            if (tab === 'hist' || tab === 'shame') {
+            if (tab === 'hist' || tab === 'shame' || tab === 'nick') {
                 $('krk-output').classList.add('hidden');
                 $('krk-addon-panel').classList.remove('hidden');
                 fetchSavedEventsFromD1().then(() => renderAddonPanel());
@@ -3734,7 +3939,42 @@
 
         function renderAddonPanel() {
             const panel = $('krk-addon-panel');
-            if (!panel || (tab !== 'hist' && tab !== 'shame')) return;
+            if (!panel || (tab !== 'hist' && tab !== 'shame' && tab !== 'nick')) return;
+
+            if (tab === 'nick') {
+                const st = computeNickStatsAcrossEvents(activeNickSearch, savedEventsCache);
+                panel.innerHTML = `
+                    <div class="krk-nick-profile-card">
+                        <div class="krk-nick-profile-header">
+                            <span class="krk-nick-profile-title">🔎 Статистика персонажа: ${esc(st.displayNick)}</span>
+                            <span class="krk-addon-sub">По всем сохранённым ивентам (${savedEventsCache.length})</span>
+                        </div>
+                        <div class="krk-nick-metrics-grid">
+                            <div class="krk-nick-metric">
+                                <span class="krk-nick-metric-label">Кол-во ивентов</span>
+                                <span class="krk-nick-metric-val">${st.eventsCount}</span>
+                            </div>
+                            <div class="krk-nick-metric">
+                                <span class="krk-nick-metric-label">Испорченных ивентов</span>
+                                <span class="krk-nick-metric-val" style="color:#ff8a80;">${st.spoiledEventsCount}</span>
+                            </div>
+                            <div class="krk-nick-metric">
+                                <span class="krk-nick-metric-label">Приёмов и свитков</span>
+                                <span class="krk-nick-metric-val" style="color:#ffcc00;">${st.spellsAndScrollsCount}</span>
+                            </div>
+                            <div class="krk-nick-metric">
+                                <span class="krk-nick-metric-label">Благословений</span>
+                                <span class="krk-nick-metric-val" style="color:#81c784;">${st.blessingsCount}</span>
+                            </div>
+                        </div>
+                        <div class="krk-nick-events-list">
+                            <div><b>Участвовал в ивентах:</b> ${st.eventIds.length ? st.eventIds.map(id => `#${esc(id)}`).join(', ') : 'нет записей'}</div>
+                            <div><b>Испорченные ивенты:</b> ${st.spoiledEventIds.length ? st.spoiledEventIds.map(id => `#${esc(id)}`).join(', ') : 'нет'}</div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
 
             if (tab === 'hist') {
                 if (!savedEventsCache.length) {
@@ -3842,6 +4082,15 @@
                 await saveEventToD1($('krk-url-input').value.trim());
             }
         };
+
+        if ($('krk-global-nick-btn')) {
+            $('krk-global-nick-btn').onclick = openGlobalNickSearch;
+        }
+        if ($('krk-global-nick-input')) {
+            $('krk-global-nick-input').onkeydown = (e) => {
+                if (e.key === 'Enter') openGlobalNickSearch();
+            };
+        }
 
         fetchSavedEventsFromD1();
         renderAchievements();
