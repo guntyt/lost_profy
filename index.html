@@ -2760,6 +2760,8 @@
         let battleMetrics = {
             hasDeaths: false,
             playerIds: new Set(),
+            actorBattles: new Map(),
+            eventTopActors: new Set(),
             hasScrolls: false,
             hasRealSpells: false
         };
@@ -2847,7 +2849,16 @@
                 }
             }
 
-            return { battleIds: [...map.keys()], krakenInfo: info, achIcons };
+            const topActors = new Set();
+            for (const bEl of doc.querySelectorAll('b')) {
+                const nick = clean(bEl.textContent);
+                const nextTxt = clean(bEl.nextSibling?.textContent || '');
+                if (nick && !isMob(nick) && /^\[\d+(?:\/\d+)?\]/.test(nextTxt)) {
+                    topActors.add(nick);
+                }
+            }
+
+            return { battleIds: [...map.keys()], krakenInfo: info, achIcons, topActors };
         }
 
         function parseDurationToSeconds(durStr) {
@@ -2953,16 +2964,35 @@
                 isLastPage = true;
             }
 
-            // Собираем ID игроков из <start><player .../></start> для оценки численности
+            const parseName = (raw) => clean((raw || '').split(';')[0]);
+            const recordActorInBattle = (rawActor) => {
+                const name = parseName(rawActor);
+                if (!name || isMob(name) || /^щупальце/i.test(name)) return;
+                if (!battleMetrics.actorBattles.has(name)) {
+                    battleMetrics.actorBattles.set(name, new Set());
+                }
+                battleMetrics.actorBattles.get(name).add(String(battleId));
+            };
+
+            // Собираем всех игроков боя из <start><player .../></start> (даже если они не кастовали приёмы/благословения)
             for (const pl of root.querySelectorAll('start player')) {
                 const pid = pl.getAttribute('id') || pl.getAttribute('name');
                 const team = pl.getAttribute('t');
                 if (pid && team !== '2') {
                     battleMetrics.playerIds.add(pid);
                 }
+                if (team !== '2') {
+                    recordActorInBattle(pl.getAttribute('name') || '');
+                }
             }
 
-            const parseName = (raw) => clean((raw || '').split(';')[0]);
+            // Также фиксируем участников из любых логов/атак (на случай входа в бой по ходу раундов)
+            for (const elAny of root.querySelectorAll('log, attack, spell, scroll, potion, bless, summon')) {
+                const p1 = elAny.getAttribute('p1') || elAny.getAttribute('actor') || '';
+                const p2 = elAny.getAttribute('p2') || elAny.getAttribute('target') || '';
+                if (p1) recordActorInBattle(p1);
+                if (p2) recordActorInBattle(p2);
+            }
 
             // Проверяем гибель игроков в бою (теги dead/death/defeat, флаг dead на attack, hp с 0 и строки «Повержены: ...»)
             const checkDefeatedText = (rawStr) => {
@@ -3339,6 +3369,8 @@
             battleMetrics = {
                 hasDeaths: false,
                 playerIds: new Set(),
+                actorBattles: new Map(),
+                eventTopActors: new Set(),
                 hasScrolls: false,
                 hasRealSpells: false
             };
@@ -3372,6 +3404,7 @@
                     battleIds = parsedEvent.battleIds;
                     krakenInfo = parsedEvent.krakenInfo;
                     eventAchIcons = parsedEvent.achIcons || new Set();
+                    battleMetrics.eventTopActors = parsedEvent.topActors || new Set();
                     renderKrakenInfo();
                 }
 
@@ -3581,11 +3614,28 @@
                         actor: nick,
                         violations: 0,
                         spellsAndScrolls: 0,
-                        blessings: 0
+                        blessings: 0,
+                        battles: []
                     });
                 }
                 return actorStatsMap.get(nick);
             };
+
+            if (battleMetrics && battleMetrics.actorBattles instanceof Map) {
+                for (const [nick, bSet] of battleMetrics.actorBattles.entries()) {
+                    const st = ensureActorStat(String(nick));
+                    for (const bId of bSet) {
+                        if (bId && !st.battles.includes(String(bId))) {
+                            st.battles.push(String(bId));
+                        }
+                    }
+                }
+            }
+            if (battleMetrics && battleMetrics.eventTopActors instanceof Set) {
+                for (const nick of battleMetrics.eventTopActors) {
+                    ensureActorStat(String(nick));
+                }
+            }
 
             const seenAllKeys = new Set();
             const allBattleIdsSet = new Set();
@@ -3876,6 +3926,68 @@
             };
         }
 
+        function getEventsWithCurrentLive() {
+            const list = [...savedEventsCache];
+            const currentEventId = extractEventId($('krk-url-input')?.value || '');
+            if (!currentEventId) return list;
+
+            const hasLiveData = rawResults.length > 0 || (battleMetrics && battleMetrics.actorBattles && battleMetrics.actorBattles.size > 0);
+            if (!hasLiveData) return list;
+
+            const actorStatsMap = new Map();
+            const ensure = (nick) => {
+                if (!actorStatsMap.has(nick)) {
+                    actorStatsMap.set(nick, { actor: nick, violations: 0, spellsAndScrolls: 0, blessings: 0, battles: [] });
+                }
+                return actorStatsMap.get(nick);
+            };
+            if (battleMetrics && battleMetrics.actorBattles instanceof Map) {
+                for (const [nick, bSet] of battleMetrics.actorBattles.entries()) {
+                    const st = ensure(String(nick));
+                    for (const b of bSet) if (!st.battles.includes(String(b))) st.battles.push(String(b));
+                }
+            }
+            for (const r of rawResults) {
+                if (!r.actor) continue;
+                const st = ensure(String(r.actor));
+                if (r.battleId && !st.battles.includes(String(r.battleId))) st.battles.push(String(r.battleId));
+                if (isBless(r.category)) st.blessings++;
+                else if (isViolation(r.category)) {
+                    st.violations++;
+                    st.spellsAndScrolls++;
+                }
+            }
+
+            const liveEntry = {
+                eventId: Number(currentEventId),
+                savedAt: Date.now(),
+                actorStats: [...actorStatsMap.values()],
+                records: rawResults.filter(r => isViolation(r.category))
+            };
+
+            const idx = list.findIndex(e => String(e.eventId) === String(currentEventId));
+            if (idx >= 0) {
+                // Merge live data with existing saved event
+                const existing = list[idx];
+                const mergedActors = new Map();
+                for (const a of (existing.actorStats || [])) mergedActors.set(a.actor, { ...a, battles: [...(a.battles || [])] });
+                for (const a of liveEntry.actorStats) {
+                    if (!mergedActors.has(a.actor)) mergedActors.set(a.actor, a);
+                    else {
+                        const m = mergedActors.get(a.actor);
+                        m.violations = Math.max(m.violations || 0, a.violations || 0);
+                        m.spellsAndScrolls = Math.max(m.spellsAndScrolls || 0, a.spellsAndScrolls || 0);
+                        m.blessings = Math.max(m.blessings || 0, a.blessings || 0);
+                        for (const b of (a.battles || [])) if (!m.battles.includes(b)) m.battles.push(b);
+                    }
+                }
+                list[idx] = { ...existing, actorStats: [...mergedActors.values()] };
+            } else {
+                list.unshift(liveEntry);
+            }
+            return list;
+        }
+
         function openGlobalNickSearch() {
             const val = ($('krk-global-nick-input')?.value || '').trim();
             if (!val) return;
@@ -3966,7 +4078,7 @@
             if (!panel || (tab !== 'hist' && tab !== 'shame' && tab !== 'nick')) return;
 
             if (tab === 'nick') {
-                const st = computeNickStatsAcrossEvents(activeNickSearch, savedEventsCache);
+                const st = computeNickStatsAcrossEvents(activeNickSearch, getEventsWithCurrentLive());
                 panel.innerHTML = `
                     <div class="krk-nick-profile-card">
                         <div class="krk-nick-profile-header">
@@ -3999,9 +4111,36 @@
                             <div><b>Все ивенты с участием:</b> ${st.eventIds.length ? st.eventIds.map(id => `#${esc(id)}`).join(', ') : 'нет записей'}</div>
                             <div><b>Испорченные ивенты:</b> ${st.spoiledEventIds.length ? st.spoiledEventIds.map(id => `#${esc(id)}`).join(', ') : 'нет'}</div>
                             <div><b>Бои:</b> ${st.battleIds.length ? st.battleIds.map(b => `<a href="https://www.ereality.ru/log/#id${esc(b)}/page1" target="_blank" style="color:#64b5f6; text-decoration:none; font-weight:bold;">${esc(b)}</a>`).join(', ') : 'нет данных'}</div>
+                            <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #3f3f4e; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                                <span style="font-size:11px; color:#9aa0a6;">Примечание: ивенты, сохранённые до обновления, содержали только нарушителей. Перепроверка ивента дозаполнит всех участников без нарушений.</span>
+                                <button id="krk-backfill-events-btn" type="button" class="krk-btn krk-btn-gray" style="padding:5px 10px; font-size:11.5px;">Обновить старые ивенты в базе</button>
+                            </div>
                         </div>
                     </div>
                 `;
+                const bfBtn = $('krk-backfill-events-btn');
+                if (bfBtn) {
+                    bfBtn.onclick = async () => {
+                        if (running) return;
+                        const toRescan = savedEventsCache.filter(e => !Array.isArray(e.actorStats) || !e.actorStats.length);
+                        if (!toRescan.length) {
+                            $('krk-status').textContent = 'Все сохранённые ивенты уже содержат полные списки участников!';
+                            return;
+                        }
+                        bfBtn.disabled = true;
+                        for (let i = 0; i < toRescan.length; i++) {
+                            const ev = toRescan[i];
+                            const evUrl = ev.url || `https://www.ereality.ru/event_kraken.php?id=${ev.eventId}`;
+                            $('krk-status').textContent = `Обновляю ивент #${ev.eventId} (${i + 1}/${toRescan.length})...`;
+                            $('krk-url-input').value = evUrl;
+                            await start();
+                            if (stopFlag) break;
+                            await saveEventToD1(evUrl);
+                        }
+                        bfBtn.disabled = false;
+                        setKrakenSubTab('nick');
+                    };
+                }
                 return;
             }
 
