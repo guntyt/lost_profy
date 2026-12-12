@@ -2753,6 +2753,7 @@
 
         let stopFlag = false;
         let running = false;
+        let lastScanOk = false;
         let rawResults = [];
         let seenKeys = new Set();
         let krakenInfo = [];
@@ -3362,6 +3363,7 @@
 
             running = true;
             stopFlag = false;
+            lastScanOk = false;
             debugSaved = false;
             rawResults = [];
             seenKeys = new Set();
@@ -3467,7 +3469,10 @@
                 await Promise.all(Array.from({ length: concurrency }, () => worker()));
 
                 meta.elapsed = ((performance.now() - t0) / 1000).toFixed(1);
-                if (!stopFlag) $('krk-bar').style.width = '100%';
+                if (!stopFlag) {
+                    lastScanOk = true;
+                    $('krk-bar').style.width = '100%';
+                }
                 $('krk-status').textContent = stopFlag
                     ? `Остановлено за ${meta.elapsed} с. Проверено боёв: ${meta.doneBattles}/${meta.totalBattles}.`
                     : `Готово за ${meta.elapsed} с! Проверено боёв: ${meta.doneBattles}/${meta.totalBattles}, страниц: ${meta.pagesScanned}.`;
@@ -3488,7 +3493,7 @@
         }
 
         $('krk-start-btn').onclick = start;
-        $('krk-url-input').onkeydown = (e) => { if (e.key === 'Enter') start(); };
+        $('krk-url-input').onkeydown = (e) => { if (e.key === 'Enter') $('krk-start-btn').click(); };
         $('krk-clear-btn').onclick = () => { $('krk-url-input').value = ''; $('krk-url-input').focus(); };
         $('krk-stop-btn').onclick = () => { stopFlag = true; $('krk-stop-btn').disabled = true; $('krk-status').textContent = 'Останавливаю...'; };
 
@@ -3581,7 +3586,7 @@
         } catch (e) {}
 
         function extractEventId(raw) {
-            const m = String(raw || '').match(/event_kraken\.php\?[^#]*id=(\d+)/i) ||
+            const m = String(raw || '').match(/event_kraken\.php\?[^#]*\bid=(\d+)/i) ||
                       String(raw || '').match(/[?&]id=(\d+)/i) ||
                       String(raw || '').match(/^(\d{1,6})$/);
             return m ? m[1] : '';
@@ -3600,7 +3605,7 @@
             } catch (e) {}
         }
 
-        async function saveEventToD1(rawUrl) {
+        async function saveEventToD1(rawUrl, skipRefetch = false) {
             const eventId = extractEventId(rawUrl);
             if (!eventId) return;
 
@@ -3711,7 +3716,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-                if (resp.ok) {
+                if (resp.ok && !skipRefetch) {
                     await fetchSavedEventsFromD1();
                 }
             } catch (e) {
@@ -3734,6 +3739,7 @@
                                 krakenInfo: Array.isArray(ev.krakenInfo) ? ev.krakenInfo : [],
                                 summaryInfo: ev.summaryInfo || {},
                                 battlesCount: Number(ev.battlesCount || 0),
+                                battleIds: Array.isArray(ev.battleIds) ? ev.battleIds : [],
                                 violationsCount: Number(ev.violationsCount || 0),
                                 violators: Array.isArray(ev.violators) ? ev.violators : [],
                                 actorStats: Array.isArray(ev.actorStats) ? ev.actorStats : [],
@@ -4134,18 +4140,28 @@
                         progEl.style.cssText = 'margin-top:8px; font-size:12px; color:#ffcc00; font-weight:bold;';
                         bfBtn.parentNode.appendChild(progEl);
 
+                        let okCount = 0;
+                        let skipCount = 0;
                         for (let i = 0; i < toRescan.length; i++) {
                             const ev = toRescan[i];
                             const evUrl = ev.url || `https://www.ereality.ru/event_kraken.php?id=${ev.eventId}`;
-                            const msg = `Обновляю ивент #${ev.eventId} (${i + 1} из ${toRescan.length})...`;
+                            const msg = `Обновляю ивент #${ev.eventId} (${i + 1} из ${toRescan.length} · успешно: ${okCount}, пропущено: ${skipCount})...`;
                             $('krk-status').textContent = msg;
                             progEl.textContent = msg;
                             $('krk-url-input').value = evUrl;
                             await start();
                             if (stopFlag) break;
-                            await saveEventToD1(evUrl);
+                            if (lastScanOk) {
+                                await saveEventToD1(evUrl, true);
+                                okCount++;
+                            } else {
+                                skipCount++;
+                            }
+                            await new Promise(r => setTimeout(r, 350));
                         }
+                        await fetchSavedEventsFromD1();
                         bfBtn.disabled = false;
+                        $('krk-status').textContent = `Обновление завершено: обновлено ${okCount}, пропущено ${skipCount}.`;
                         if (tab === 'nick') {
                             renderAddonPanel();
                         }
@@ -4254,9 +4270,7 @@
         const origStartBtnClick = $('krk-start-btn').onclick;
         $('krk-start-btn').onclick = async () => {
             await origStartBtnClick();
-            if (!stopFlag && rawResults.length > 0) {
-                await saveEventToD1($('krk-url-input').value.trim());
-            } else if (!stopFlag && extractEventId($('krk-url-input').value.trim())) {
+            if (lastScanOk && !stopFlag && extractEventId($('krk-url-input').value.trim())) {
                 await saveEventToD1($('krk-url-input').value.trim());
             }
         };
