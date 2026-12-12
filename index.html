@@ -4085,7 +4085,7 @@
                     <div class="krk-nick-profile-card">
                         <div class="krk-nick-profile-header">
                             <span class="krk-nick-profile-title">🔎 Статистика персонажа: ${esc(st.displayNick)}</span>
-                            <span class="krk-addon-sub">По всем сохранённым ивентам (${savedEventsCache.length})</span>
+                            <span class="krk-addon-sub">Ивентов в базе: ${savedEventsCache.length} · С полным списком участников: ${savedEventsCache.filter(e => Array.isArray(e.actorStats) && e.actorStats.length > 0).length}</span>
                         </div>
                         <div class="krk-nick-metrics-grid">
                             <div class="krk-nick-metric">
