@@ -1525,53 +1525,122 @@
             line-height: 1.35;
         }
         .krk-shame-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-            gap: 10px;
-        }
-        .krk-shame-card {
-            background: #2b2b36;
-            border: 1px solid #3f3f4e;
-            border-radius: 8px;
-            padding: 10px 12px;
             display: flex;
             flex-direction: column;
-            gap: 5px;
-            position: relative;
+            align-items: center;
+            gap: 12px;
         }
-        .krk-shame-card.top-1 {
+        .krk-shame-card {
+            position: relative;
+            width: 100%;
+            max-width: 680px;
+            aspect-ratio: 1892 / 524;
+            background: transparent;
+            border: none;
+            display: flex;
+            align-items: center;
+            box-sizing: border-box;
+            transition: transform 0.18s ease, filter 0.18s ease;
+        }
+        .krk-shame-card:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+        }
+        .krk-shame-card.is-fallback {
+            background: #2b2b36;
+            border: 1px solid #3f3f4e;
+            border-radius: 10px;
+            aspect-ratio: auto;
+            min-height: 110px;
+        }
+        .krk-shame-card.is-fallback.top-1 {
             border-color: #ffd54f;
             box-shadow: 0 0 14px rgba(255, 213, 79, 0.28);
-            background: linear-gradient(160deg, rgba(255, 213, 79, 0.12), #2b2b36 65%);
         }
-        .krk-shame-card.top-2 {
+        .krk-shame-card.is-fallback.top-2 {
             border-color: #cfd8dc;
             box-shadow: 0 0 12px rgba(207, 216, 220, 0.2);
-            background: linear-gradient(160deg, rgba(207, 216, 220, 0.1), #2b2b36 65%);
         }
-        .krk-shame-card.top-3 {
+        .krk-shame-card.is-fallback.top-3 {
             border-color: #ff8a65;
             box-shadow: 0 0 12px rgba(255, 138, 101, 0.2);
-            background: linear-gradient(160deg, rgba(255, 138, 101, 0.1), #2b2b36 65%);
         }
-        .krk-shame-rank {
-            font-size: 11px;
+        .krk-shame-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+            user-select: none;
+            display: block;
+            z-index: 1;
+        }
+        .krk-shame-content {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            padding: 4% 12% 4% 26%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 5px;
+            overflow: hidden;
+        }
+        .krk-shame-card.is-fallback .krk-shame-content {
+            padding: 14px 18px;
+        }
+        .krk-shame-nick-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .krk-shame-place-pill {
+            flex-shrink: 0;
+            font-size: clamp(12px, 1.8vw, 15px);
             font-weight: bold;
             color: #ffcc00;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 204, 0, 0.35);
+            border-radius: 5px;
+            padding: 2px 8px;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
         }
         .krk-shame-nick {
-            font-size: 14px;
-            font-weight: bold;
+            font-size: clamp(18px, 3vw, 27px);
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: 0.3px;
             color: #ff8a80;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.95);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
+        .krk-shame-card.top-1 .krk-shame-nick { color: #ffe082; }
+        .krk-shame-card.top-2 .krk-shame-nick { color: #eceff1; }
+        .krk-shame-card.top-3 .krk-shame-nick { color: #ffccbc; }
         .krk-shame-count {
-            font-size: 12px;
-            color: #ddd;
+            font-size: clamp(12px, 1.7vw, 15px);
+            color: #f1f3f5;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+        }
+        .krk-shame-count b {
+            color: #ffcc00;
         }
         .krk-shame-events {
-            font-size: 11px;
-            color: #9aa0a6;
+            font-size: clamp(11px, 1.35vw, 12.5px);
+            color: #cfd4da;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
             word-break: break-word;
+            line-height: 1.3;
         }
 
         @media (max-width: 1120px) {
@@ -1879,6 +1948,7 @@
                 <button id="krk-tab-sum" class="krk-btn">По персонажам</button>
                 <button id="krk-tab-det" class="krk-btn krk-btn-gray">Подробно по боям</button>
                 <button id="krk-copy-viol-btn" class="krk-btn krk-btn-orange" disabled title="скопировать в буфер обмена">Нарушители</button>
+                <button id="krk-copy-viol-plus-btn" class="krk-btn krk-btn-orange" disabled title="Скопировать нарушителей с текстом предупреждения">Нарушители+</button>
                 <button id="krk-copy-btn" class="krk-btn krk-btn-gray" disabled>Скопировать</button>
                 <button id="krk-txt-btn" class="krk-btn krk-btn-gray" disabled>.TXT</button>
                 <button id="krk-csv-btn" class="krk-btn krk-btn-gray" disabled>.CSV (Excel)</button>
@@ -3270,6 +3340,7 @@
 
             const violNicks = getViolatorsList(rows);
             $('krk-copy-viol-btn').disabled = !violNicks.length;
+            $('krk-copy-viol-plus-btn').disabled = !violNicks.length;
             $('krk-copy-btn').disabled = !rows.length;
             $('krk-txt-btn').disabled = !rows.length;
             $('krk-csv-btn').disabled = !rows.length;
@@ -3545,6 +3616,15 @@
             const formatted = violNicks.map(n => `[${n}]`).join(' ');
             await copyToClipboard(formatted);
             $('krk-status').textContent = `Скопировано нарушителей (${violNicks.length}): ${formatted}`;
+        };
+
+        $('krk-copy-viol-plus-btn').onclick = async () => {
+            const violNicks = getViolatorsList(getFiltered());
+            if (!violNicks.length) return;
+            const warningText = 'Не портите Крякена. Не используйте свитки и приемы (+800% к награде) - подробно тут https://order.ereality.ru/articles.php?article_id=538';
+            const formatted = `${violNicks.map(n => `[${n}]`).join(' ')} ${warningText}`;
+            await copyToClipboard(formatted);
+            $('krk-status').textContent = `Скопировано нарушителей с текстом (${violNicks.length}): ${formatted}`;
         };
 
         $('krk-output').addEventListener('click', async (e) => {
@@ -4323,14 +4403,24 @@
                     <div class="krk-shame-grid">
                         ${board.map((item, idx) => {
                             const place = idx + 1;
-                            const topCls = place === 1 ? 'top-1' : (place === 2 ? 'top-2' : (place === 3 ? 'top-3' : ''));
-                            const medal = place === 1 ? '🥇 ТОП-1' : (place === 2 ? '🥈 ТОП-2' : (place === 3 ? '🥉 ТОП-3' : `#${place}`));
+                            const topCls = place === 1 ? 'top-1' : (place === 2 ? 'top-2' : (place === 3 ? 'top-3' : 'rank-other'));
+                            const plaqueImg = place === 1
+                                ? 'images/kraken_ruin_1.png'
+                                : (place === 2
+                                    ? 'images/kraken_ruin_2.png'
+                                    : (place === 3 ? 'images/kraken_ruin_3.png' : 'images/kraken_ruin_20.png'));
+                            const eventsText = item.eventIds.map(id => `#${esc(id)}`).join(', ');
                             return `
                                 <div class="krk-shame-card ${topCls}">
-                                    <div class="krk-shame-rank">${medal}</div>
-                                    <div class="krk-shame-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
-                                    <div class="krk-shame-count">Испорчено ивентов: <b>${item.spoiledCount}</b> (за 30 дн.)</div>
-                                    <div class="krk-shame-events">Ивенты: ${item.eventIds.map(id => `#${esc(id)}`).join(', ')}</div>
+                                    <img class="krk-shame-bg" src="${plaqueImg}" alt="Место ${place}" onerror="this.style.display='none'; this.parentElement.classList.add('is-fallback');">
+                                    <div class="krk-shame-content">
+                                        <div class="krk-shame-nick-row">
+                                            ${place > 3 ? `<span class="krk-shame-place-pill">#${place}</span>` : ''}
+                                            <div class="krk-shame-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
+                                        </div>
+                                        <div class="krk-shame-count">Испорчено ивентов: <b>${item.spoiledCount}</b> (за 30 дн.)</div>
+                                        <div class="krk-shame-events" title="Ивенты: ${eventsText}">Ивенты: ${eventsText}</div>
+                                    </div>
                                 </div>
                             `;
                         }).join('')}
