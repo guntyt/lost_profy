@@ -2913,7 +2913,8 @@
             actorBattles: new Map(),
             eventTopActors: new Set(),
             hasScrolls: false,
-            hasRealSpells: false
+            hasRealSpells: false,
+            allowPets: false
         };
         let meta = { doneBattles: 0, totalBattles: 0, pagesScanned: 0, elapsed: 0 };
         let tab = 'sum';
@@ -2987,6 +2988,8 @@
                     info.push({ label: 'Доля участника', value: line.replace(/^Доля участника:\s*/i, '') });
                 } else if (/^Коэффициенты/i.test(line)) {
                     info.push({ label: 'Коэффициенты', value: line.replace(/^Коэффициенты\s*:?\s*/i, '') });
+                } else if (/^Условия прихода(?:\s|:|$)/i.test(line)) {
+                    info.push({ label: 'Условия прихода', value: line.replace(/^Условия прихода\s*:?\s*/i, '') });
                 }
             }
 
@@ -3008,7 +3011,9 @@
                 }
             }
 
-            return { battleIds: [...map.keys()], krakenInfo: info, achIcons, topActors };
+            const arrivalCond = info.find(i => i.label === 'Условия прихода')?.value || '';
+            const allowPets = /дары моря/i.test(arrivalCond) || /дары моря/i.test(doc.body?.textContent || '');
+            return { battleIds: [...map.keys()], krakenInfo: info, achIcons, topActors, allowPets };
         }
 
         function parseDurationToSeconds(durStr) {
@@ -3243,8 +3248,10 @@
 
                 if (skipTags.has(tag)) continue;
 
-                // Питомцы в XML пишутся как <use name="<Имя пета>" ... hiddenParams="1" ... /> — игнорируем их полностью
-                if (tag === 'use' && el.getAttribute('hiddenParams') === '1') continue;
+                // Питомцы в XML пишутся как <use name="<Имя пета>" ... hiddenParams="1" ... />
+                // Игнорируем их только когда на странице события активно условие «Дары моря»
+                const isPetUse = (tag === 'use' && el.getAttribute('hiddenParams') === '1');
+                if (isPetUse && battleMetrics.allowPets) continue;
 
                 const itemName = clean(el.getAttribute('name') || el.getAttribute('title') || el.getAttribute('text') || '');
                 const iconHint = `${tag} ${el.getAttribute('img') || ''} ${el.getAttribute('class') || ''}`;
@@ -3308,7 +3315,7 @@
                 const classifyText = classifyParts.join(', ') || action;
                 if (/вмешался в бой/i.test(classifyText)) continue;
 
-                const category = classify(iconHint, classifyText, isArrow);
+                const category = isPetUse ? 'Нарушение / Прочее' : classify(iconHint, classifyText, isArrow);
 
                 if (category === 'Свиток' || category === 'Свиток (урон)') {
                     battleMetrics.hasScrolls = true;
@@ -3541,7 +3548,8 @@
                 actorBattles: new Map(),
                 eventTopActors: new Set(),
                 hasScrolls: false,
-                hasRealSpells: false
+                hasRealSpells: false,
+                allowPets: false
             };
             meta = { doneBattles: 0, totalBattles: 0, pagesScanned: 0, elapsed: 0 };
 
@@ -3574,6 +3582,7 @@
                     krakenInfo = parsedEvent.krakenInfo;
                     eventAchIcons = parsedEvent.achIcons || new Set();
                     battleMetrics.eventTopActors = parsedEvent.topActors || new Set();
+                    battleMetrics.allowPets = Boolean(parsedEvent.allowPets);
                     renderKrakenInfo();
                 }
 
