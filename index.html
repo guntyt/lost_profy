@@ -1533,7 +1533,7 @@
         .krk-shame-card {
             position: relative;
             width: 100%;
-            max-width: 680px;
+            max-width: 740px;
             aspect-ratio: 1892 / 524;
             background: transparent;
             border: none;
@@ -1582,12 +1582,91 @@
             width: 100%;
             height: 100%;
             box-sizing: border-box;
-            padding: 4% 12% 4% 26%;
+            padding: 4% 9.5% 4% 25.5%;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            overflow: hidden;
+        }
+        .krk-shame-main {
+            flex: 1;
+            min-width: 0;
             display: flex;
             flex-direction: column;
             justify-content: center;
             gap: 5px;
-            overflow: hidden;
+        }
+        .krk-shame-daily {
+            flex-shrink: 0;
+            min-width: 126px;
+            padding-left: 12px;
+            border-left: 1px solid rgba(255, 255, 255, 0.12);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 7px;
+        }
+        .krk-daily-slot {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: clamp(11px, 1.35vw, 13px);
+            line-height: 1.15;
+            white-space: nowrap;
+        }
+        .krk-daily-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: #4e5361;
+            border: 1.5px solid #757c8e;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+            box-sizing: border-box;
+        }
+        .krk-daily-dot.is-red {
+            background: #ff3b30;
+            border-color: #ff9a93;
+            box-shadow: 0 0 8px rgba(255, 59, 48, 0.85), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+        }
+        .krk-daily-dot.is-green {
+            background: #2ecc71;
+            border-color: #9be7b8;
+            box-shadow: 0 0 8px rgba(46, 204, 113, 0.85), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+        }
+        .krk-daily-text {
+            color: #eef1f5;
+            font-weight: 600;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+        }
+        .krk-daily-text.is-link {
+            cursor: pointer;
+            transition: color 0.15s;
+        }
+        .krk-daily-text.is-link:hover {
+            color: #ffcc00;
+            text-decoration: underline;
+        }
+        .krk-daily-text.is-empty {
+            color: rgba(255, 255, 255, 0.28);
+            font-weight: normal;
+        }
+        @media (max-width: 640px) {
+            .krk-shame-content {
+                padding: 3.5% 8% 3.5% 24%;
+                gap: 6px;
+            }
+            .krk-shame-daily {
+                min-width: 92px;
+                padding-left: 7px;
+                gap: 4px;
+            }
+            .krk-daily-dot {
+                width: 9px;
+                height: 9px;
+            }
         }
         .krk-shame-card.is-fallback .krk-shame-content {
             padding: 14px 18px;
@@ -3353,8 +3432,10 @@
             }
 
             if (tab === 'sum') {
+                const todayDateStr = getTodayServerDateStr();
+                const dailyMap = buildDailyAttendanceMap(getEventsWithCurrentLive(), todayDateStr);
                 $('krk-output').innerHTML = `<table class="krk-table">
-                    <thead><tr><th>Персонаж</th><th>Раз</th><th>Категории</th><th>Что использовал</th><th>Бои</th></tr></thead>
+                    <thead><tr><th>Персонаж</th><th>Раз</th><th>Категории</th><th>Что использовал</th><th>Бои</th><th title="Посещения Кракена за текущие сутки (${esc(todayDateStr)})">За сутки</th></tr></thead>
                     <tbody>${summary.map(s => {
                         const tone = getRowTone(s.cats);
                         const rowCls = tone === 'viol' ? 'krk-row-viol' : (tone === 'allowed' ? 'krk-row-allowed' : 'krk-row-bless');
@@ -3362,12 +3443,18 @@
                         const battleLinks = [...s.battles.entries()]
                             .map(([id, url]) => `<a href="${esc(url)}" target="_blank">${esc(id)}</a>`)
                             .join(', ');
+                        const dVisits = dailyMap.get(String(s.actor || '').trim().toLowerCase()) || [];
+                        const dColor = dVisits.length >= 3 ? '#69f0ae' : (dVisits.length > 0 ? '#ff8a80' : '#9aa0a6');
+                        const dListHtml = dVisits.length
+                            ? `<div style="font-size:11px; color:#cfd4da; margin-top:2px; line-height:1.35;">${dVisits.map(v => `#${esc(v.eventId)} (${esc(v.timeStr)})`).join('<br>')}</div>`
+                            : '';
                         return `<tr class="${rowCls}">
                             <td><b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b></td>
                             <td>${s.count}</td>
                             <td>${[...s.cats].map(c => `<span class="krk-tag ${tagCls(c)}">${esc(c)}</span>`).join('')}</td>
                             <td>${esc([...s.actions].join(' | '))}</td>
                             <td>${battleLinks}</td>
+                            <td style="white-space:nowrap;"><b style="color:${dColor};">${dVisits.length}/3</b>${dListHtml}</td>
                         </tr>`;
                     }).join('')}</tbody></table>`;
             } else {
@@ -3680,6 +3767,111 @@
             return fromArrival || Number(ev?.savedAt || 0);
         }
 
+        function getTodayServerDateStr() {
+            try {
+                const parts = new Intl.DateTimeFormat('ru-RU', {
+                    timeZone: 'Europe/Moscow',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                }).formatToParts(new Date());
+                const d = parts.find(p => p.type === 'day')?.value;
+                const m = parts.find(p => p.type === 'month')?.value;
+                const y = parts.find(p => p.type === 'year')?.value;
+                if (d && m && y) return `${d}.${m}.${y}`;
+            } catch (e) {}
+            const now = new Date();
+            return `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
+        }
+
+        function getEventDateAndTime(ev) {
+            const infoMap = new Map((ev?.krakenInfo || []).map(i => [i.label, i.value]));
+            const arrival = infoMap.get('Приход Кракена') || '';
+            const defeated = infoMap.get('Повержен') || ev?.summaryInfo?.defeatedAt || '';
+            const m = String(arrival).match(/(\d{2}\.\d{2}\.\d{4})(?:[,\s]+(\d{1,2}:\d{2}))?/);
+            if (m) {
+                const dateStr = m[1];
+                let timeStr = m[2] || '';
+                if (!timeStr && defeated) {
+                    const tm = String(defeated).match(/(\d{1,2}:\d{2})/);
+                    if (tm) timeStr = tm[1];
+                }
+                return { dateStr, timeStr: timeStr || '--:--' };
+            }
+            if (ev?.savedAt) {
+                const dt = new Date(Number(ev.savedAt));
+                if (!Number.isNaN(dt.getTime())) {
+                    try {
+                        const parts = new Intl.DateTimeFormat('ru-RU', {
+                            timeZone: 'Europe/Moscow',
+                            day: '2-digit', month: '2-digit', year: 'numeric',
+                            hour: '2-digit', minute: '2-digit', hour12: false
+                        }).formatToParts(dt);
+                        const d = parts.find(p => p.type === 'day')?.value;
+                        const mo = parts.find(p => p.type === 'month')?.value;
+                        const y = parts.find(p => p.type === 'year')?.value;
+                        const hh = parts.find(p => p.type === 'hour')?.value;
+                        const mm = parts.find(p => p.type === 'minute')?.value;
+                        let timeStr = (hh && mm) ? `${hh}:${mm}` : '';
+                        if (defeated) {
+                            const tm = String(defeated).match(/(\d{1,2}:\d{2})/);
+                            if (tm) timeStr = tm[1];
+                        }
+                        if (d && mo && y) return { dateStr: `${d}.${mo}.${y}`, timeStr: timeStr || '--:--' };
+                    } catch (e) {}
+                    const dd = String(dt.getDate()).padStart(2, '0');
+                    const mo = String(dt.getMonth() + 1).padStart(2, '0');
+                    const hh = String(dt.getHours()).padStart(2, '0');
+                    const mm = String(dt.getMinutes()).padStart(2, '0');
+                    return { dateStr: `${dd}.${mo}.${dt.getFullYear()}`, timeStr: `${hh}:${mm}` };
+                }
+            }
+            return { dateStr: '', timeStr: '--:--' };
+        }
+
+        function buildDailyAttendanceMap(eventsList, targetDateStr = getTodayServerDateStr()) {
+            const byActor = new Map();
+            for (const ev of (eventsList || [])) {
+                const { dateStr, timeStr } = getEventDateAndTime(ev);
+                if (!dateStr || dateStr !== targetDateStr) continue;
+
+                const evId = String(ev.eventId ?? '');
+                if (!evId) continue;
+
+                const participants = new Set();
+                if (Array.isArray(ev.actorStats)) {
+                    for (const st of ev.actorStats) {
+                        const n = String(st?.actor || '').trim().toLowerCase();
+                        if (n) participants.add(n);
+                    }
+                }
+                if (Array.isArray(ev.records)) {
+                    for (const rec of ev.records) {
+                        const n = String(rec?.actor || '').trim().toLowerCase();
+                        if (n) participants.add(n);
+                    }
+                }
+                if (Array.isArray(ev.violators)) {
+                    for (const v of ev.violators) {
+                        const n = String(v?.actor || '').trim().toLowerCase();
+                        if (n) participants.add(n);
+                    }
+                }
+
+                for (const actorKey of participants) {
+                    if (!byActor.has(actorKey)) byActor.set(actorKey, new Map());
+                    byActor.get(actorKey).set(evId, { eventId: evId, timeStr });
+                }
+            }
+
+            const result = new Map();
+            for (const [actorKey, evMap] of byActor.entries()) {
+                const sorted = [...evMap.values()].sort((a, b) => Number(a.eventId) - Number(b.eventId));
+                result.set(actorKey, sorted);
+            }
+            return result;
+        }
+
         function extractEventId(raw) {
             const m = String(raw || '').match(/event_kraken\.php\?[^#]*\bid=(\d+)/i) ||
                       String(raw || '').match(/[?&]id=(\d+)/i) ||
@@ -3934,6 +4126,8 @@
             const matchedEvents = new Set();
             const spoiledEvents = new Set();
             const matchedBattles = new Set();
+            const todayDateStr = getTodayServerDateStr();
+            const todayVisitsMap = new Map();
             let totalSpellsAndScrolls = 0;
             let totalBlessings = 0;
             let matchedExactNick = '';
@@ -4009,6 +4203,10 @@
                     for (const b of evBattlesForActor) {
                         matchedBattles.add(b);
                     }
+                    const dtInfo = getEventDateAndTime(ev);
+                    if (dtInfo.dateStr === todayDateStr) {
+                        todayVisitsMap.set(evId, { eventId: evId, timeStr: dtInfo.timeStr });
+                    }
                 }
                 if (spoiledInEvent) {
                     spoiledEvents.add(evId);
@@ -4024,7 +4222,9 @@
                 blessingsCount: totalBlessings,
                 eventIds: [...matchedEvents].sort((a, b) => Number(b) - Number(a)),
                 spoiledEventIds: [...spoiledEvents].sort((a, b) => Number(b) - Number(a)),
-                battleIds: [...matchedBattles].sort((a, b) => Number(b) - Number(a))
+                battleIds: [...matchedBattles].sort((a, b) => Number(b) - Number(a)),
+                todayDateStr,
+                todayVisits: [...todayVisitsMap.values()].sort((a, b) => Number(a.eventId) - Number(b.eventId))
             };
         }
 
@@ -4064,6 +4264,7 @@
             const liveEntry = {
                 eventId: Number(currentEventId),
                 savedAt: Date.now(),
+                krakenInfo: krakenInfo,
                 actorStats: [...actorStatsMap.values()],
                 records: rawResults.filter(r => isViolation(r.category))
             };
@@ -4182,6 +4383,8 @@
 
             if (tab === 'nick') {
                 const st = computeNickStatsAcrossEvents(activeNickSearch, getEventsWithCurrentLive());
+                const todayCount = st.todayVisits.length;
+                const todayColor = todayCount >= 3 ? '#69f0ae' : (todayCount > 0 ? '#ff8a80' : '#9aa0a6');
                 panel.innerHTML = `
                     <div class="krk-nick-profile-card">
                         <div class="krk-nick-profile-header">
@@ -4189,6 +4392,10 @@
                             <span class="krk-addon-sub">Ивентов в базе: ${savedEventsCache.length} · С полным списком участников: ${savedEventsCache.filter(e => Array.isArray(e.actorStats) && e.actorStats.length > 0).length}</span>
                         </div>
                         <div class="krk-nick-metrics-grid">
+                            <div class="krk-nick-metric">
+                                <span class="krk-nick-metric-label">За сутки (${esc(st.todayDateStr)})</span>
+                                <span class="krk-nick-metric-val" style="color:${todayColor};">${todayCount} / 3</span>
+                            </div>
                             <div class="krk-nick-metric">
                                 <span class="krk-nick-metric-label">Кол-во ивентов</span>
                                 <span class="krk-nick-metric-val">${st.eventsCount}</span>
@@ -4211,6 +4418,7 @@
                             </div>
                         </div>
                         <div class="krk-nick-events-list">
+                            <div><b>Посещения за сутки (${todayCount}/3):</b> ${st.todayVisits.length ? st.todayVisits.map(v => `<span class="krk-daily-text is-link" data-open-event="${esc(v.eventId)}" title="Открыть ивент #${esc(v.eventId)}">#${esc(v.eventId)} (${esc(v.timeStr)})</span>`).join(', ') : 'сегодня не участвовал'}</div>
                             <div><b>Все ивенты с участием:</b> ${st.eventIds.length ? st.eventIds.map(id => `#${esc(id)}`).join(', ') : 'нет записей'}</div>
                             <div><b>Испорченные ивенты:</b> ${st.spoiledEventIds.length ? st.spoiledEventIds.map(id => `#${esc(id)}`).join(', ') : 'нет'}</div>
                             <div><b>Бои:</b> ${st.battleIds.length ? st.battleIds.map(b => `<a href="https://www.ereality.ru/log/#id${esc(b)}/page1" target="_blank" style="color:#64b5f6; text-decoration:none; font-weight:bold;">${esc(b)}</a>`).join(', ') : 'нет данных'}</div>
@@ -4221,6 +4429,9 @@
                         </div>
                     </div>
                 `;
+                panel.querySelectorAll('[data-open-event]').forEach(el => {
+                    el.onclick = () => loadSavedEventIntoScanner(el.getAttribute('data-open-event'));
+                });
                 const bfBtn = $('krk-backfill-events-btn');
                 if (bfBtn) {
                     bfBtn.onclick = async () => {
@@ -4395,10 +4606,12 @@
                     return;
                 }
 
+                const todayDateStr = getTodayServerDateStr();
+                const dailyMap = buildDailyAttendanceMap(getEventsWithCurrentLive(), todayDateStr);
                 panel.innerHTML = `
                     <div class="krk-addon-head">
                         <span class="krk-addon-title">🏛️ Доска позора — Топ-${board.length} (из 20 мест, от 3 ивентов за 30 дней)</span>
-                        <span class="krk-addon-sub">Считаются испорченные ивенты за последние 30 дней; при отсутствии нарушений месяц — игрок выходит</span>
+                        <span class="krk-addon-sub">Справа — посещения за сегодня (${esc(todayDateStr)}): 1–2 красные, все 3 — зелёные (лимит исчерпан)</span>
                     </div>
                     <div class="krk-shame-grid">
                         ${board.map((item, idx) => {
@@ -4410,16 +4623,41 @@
                                     ? 'images/kraken_ruin_2.png'
                                     : (place === 3 ? 'images/kraken_ruin_3.png' : 'images/kraken_ruin_20.png'));
                             const eventsText = item.eventIds.map(id => `#${esc(id)}`).join(', ');
+                            const visits = dailyMap.get(String(item.actor || '').trim().toLowerCase()) || [];
+                            const isMaxed = visits.length >= 3;
+                            const slotsHtml = [0, 1, 2].map(slotIdx => {
+                                const v = visits[slotIdx];
+                                const dotCls = isMaxed ? 'is-green' : (v ? 'is-red' : '');
+                                if (v) {
+                                    return `
+                                        <div class="krk-daily-slot" title="Сегодня (${esc(todayDateStr)}): ивент #${esc(v.eventId)} в ${esc(v.timeStr)}">
+                                            <span class="krk-daily-dot ${dotCls}"></span>
+                                            <span class="krk-daily-text is-link" data-open-event="${esc(v.eventId)}">#${esc(v.eventId)} · ${esc(v.timeStr)}</span>
+                                        </div>
+                                    `;
+                                }
+                                return `
+                                    <div class="krk-daily-slot" title="Посещение ${slotIdx + 1}/3 за сегодня (${esc(todayDateStr)}): не использовано">
+                                        <span class="krk-daily-dot ${dotCls}"></span>
+                                        <span class="krk-daily-text is-empty">—</span>
+                                    </div>
+                                `;
+                            }).join('');
                             return `
                                 <div class="krk-shame-card ${topCls}">
                                     <img class="krk-shame-bg" src="${plaqueImg}" alt="Место ${place}" onerror="this.style.display='none'; this.parentElement.classList.add('is-fallback');">
                                     <div class="krk-shame-content">
-                                        <div class="krk-shame-nick-row">
-                                            ${place > 3 ? `<span class="krk-shame-place-pill">#${place}</span>` : ''}
-                                            <div class="krk-shame-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
+                                        <div class="krk-shame-main">
+                                            <div class="krk-shame-nick-row">
+                                                ${place > 3 ? `<span class="krk-shame-place-pill">#${place}</span>` : ''}
+                                                <div class="krk-shame-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
+                                            </div>
+                                            <div class="krk-shame-count">Испорчено ивентов: <b>${item.spoiledCount}</b> (за 30 дн.)</div>
+                                            <div class="krk-shame-events" title="Ивенты: ${eventsText}">Ивенты: ${eventsText}</div>
                                         </div>
-                                        <div class="krk-shame-count">Испорчено ивентов: <b>${item.spoiledCount}</b> (за 30 дн.)</div>
-                                        <div class="krk-shame-events" title="Ивенты: ${eventsText}">Ивенты: ${eventsText}</div>
+                                        <div class="krk-shame-daily" title="Посещений сегодня (${esc(todayDateStr)}): ${visits.length}/3">
+                                            ${slotsHtml}
+                                        </div>
                                     </div>
                                 </div>
                             `;
@@ -4427,6 +4665,9 @@
                     </div>
                 `;
 
+                panel.querySelectorAll('[data-open-event]').forEach(evEl => {
+                    evEl.onclick = () => loadSavedEventIntoScanner(evEl.getAttribute('data-open-event'));
+                });
                 panel.querySelectorAll('.krk-nick-copy').forEach(nickEl => {
                     nickEl.onclick = async () => {
                         const nick = nickEl.getAttribute('data-nick') || '';
@@ -4463,7 +4704,13 @@
             };
         }
 
-        fetchSavedEventsFromD1();
+        fetchSavedEventsFromD1().then(() => {
+            if (tab === 'hist' || tab === 'shame' || tab === 'nick') {
+                renderAddonPanel();
+            } else if (rawResults.length > 0) {
+                render();
+            }
+        });
         renderAchievements();
     })();
 
