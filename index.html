@@ -3243,6 +3243,9 @@
 
                 if (skipTags.has(tag)) continue;
 
+                // Питомцы в XML пишутся как <use name="<Имя пета>" ... hiddenParams="1" ... /> — игнорируем их полностью
+                if (tag === 'use' && el.getAttribute('hiddenParams') === '1') continue;
+
                 const itemName = clean(el.getAttribute('name') || el.getAttribute('title') || el.getAttribute('text') || '');
                 const iconHint = `${tag} ${el.getAttribute('img') || ''} ${el.getAttribute('class') || ''}`;
                 const isArrow = (tag === 'spell' && el.getAttribute('type') === '0') || isMagicArrow(itemName);
