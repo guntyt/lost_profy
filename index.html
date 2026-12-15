@@ -1746,6 +1746,113 @@
             word-break: break-word;
             line-height: 1.3;
         }
+        .krk-daily-viol-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 10px;
+        }
+        .krk-daily-viol-card {
+            background: #2b2b36;
+            border: 1px solid #3f3f4e;
+            border-radius: 8px;
+            padding: 11px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            transition: border-color 0.15s, transform 0.15s;
+        }
+        .krk-daily-viol-card:hover {
+            border-color: #ff9800;
+            transform: translateY(-1px);
+        }
+        .krk-daily-viol-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .krk-daily-viol-nick {
+            font-size: 15px;
+            font-weight: bold;
+            color: #ff8a80;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .krk-daily-viol-stat {
+            font-size: 12.5px;
+            color: #e2e8f0;
+        }
+        .krk-daily-viol-stat b {
+            color: #ffcc00;
+        }
+        .krk-daily-viol-events {
+            font-size: 11.5px;
+            color: #9aa0a6;
+            word-break: break-word;
+            line-height: 1.35;
+        }
+        .krk-holy-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 10px;
+        }
+        .krk-holy-card {
+            background: #2b2b36;
+            border: 1px solid rgba(76, 175, 80, 0.45);
+            border-radius: 8px;
+            padding: 11px 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            position: relative;
+            transition: border-color 0.15s, transform 0.15s;
+        }
+        .krk-holy-card:hover {
+            border-color: #69f0ae;
+            transform: translateY(-1px);
+        }
+        .krk-holy-card.top-1 {
+            border-color: #ffd54f;
+            box-shadow: 0 0 14px rgba(255, 213, 79, 0.28);
+            background: linear-gradient(160deg, rgba(255, 213, 79, 0.13), rgba(76, 175, 80, 0.08) 45%, #2b2b36 75%);
+        }
+        .krk-holy-card.top-2 {
+            border-color: #cfd8dc;
+            box-shadow: 0 0 12px rgba(207, 216, 220, 0.2);
+            background: linear-gradient(160deg, rgba(207, 216, 220, 0.11), rgba(76, 175, 80, 0.06) 45%, #2b2b36 75%);
+        }
+        .krk-holy-card.top-3 {
+            border-color: #ff8a65;
+            box-shadow: 0 0 12px rgba(255, 138, 101, 0.2);
+            background: linear-gradient(160deg, rgba(255, 138, 101, 0.11), rgba(76, 175, 80, 0.06) 45%, #2b2b36 75%);
+        }
+        .krk-holy-rank {
+            font-size: 11px;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+        .krk-holy-nick {
+            font-size: 14.5px;
+            font-weight: bold;
+            color: #81c784;
+        }
+        .krk-holy-count {
+            font-size: 12.5px;
+            color: #e2e8f0;
+        }
+        .krk-holy-count b {
+            color: #69f0ae;
+            font-size: 14px;
+        }
+        .krk-holy-events {
+            font-size: 11px;
+            color: #9aa0a6;
+            word-break: break-word;
+            line-height: 1.35;
+        }
 
         @media (max-width: 1120px) {
             body {
@@ -1787,7 +1894,7 @@
     <h1 id="main-title-text">ПРОФЫ НА ЗАТЕРЯННЫХ ОСТРОВАХ</h1>
     <div class="dev-credits">
         <span>Developed by Укринер</span>
-        <img src="images/logo.png" alt="Укринер Лого" onerror="this.style.display='none'">
+        <img id="dev-logo-btn" src="images/logo.png" alt="Укринер Лого" style="cursor:pointer;" onerror="this.style.display='none'">
     </div>
 </div>
 
@@ -2014,6 +2121,14 @@
                 <div id="krk-ach-row" class="krk-ach-row"></div>
             </div>
             <div class="krk-top-sub-group">
+                <button id="krk-tab-holy" class="krk-top-sub-btn" type="button" title="Святой рейтинг — топ-10 по благословениям">
+                    <img src="images/holy_rating.png" alt="Святой рейтинг" onerror="this.style.display='none'">
+                    <span>Святой рейтинг</span>
+                </button>
+                <button id="krk-tab-daily" class="krk-top-sub-btn" type="button" title="Нарушители за текущие сутки (обновление в 00:00)">
+                    <img src="images/daily_ruins_kraken.png" alt="За сутки" onerror="this.style.display='none'">
+                    <span>За сутки</span>
+                </button>
                 <button id="krk-tab-hist" class="krk-top-sub-btn" type="button" title="История ивентов">
                     <img src="images/history_kraken.png" alt="История" onerror="this.style.display='none'">
                     <span>История</span>
@@ -2943,6 +3058,7 @@
         };
         let meta = { doneBattles: 0, totalBattles: 0, pagesScanned: 0, elapsed: 0 };
         let tab = 'sum';
+        let showViolOrder = false;
         let debugSaved = false;
 
         const isMagicArrow = (name) => /^(?:каменная|воздушная|огненная|ледяная|водная|земляная|молниеносная)?\s*стрела(?:\s*\[\d+\])?$/i.test(clean(name));
@@ -3526,7 +3642,7 @@
                         const dListHtml = dVisits.length
                             ? `<div style="font-size:11px; color:#cfd4da; margin-top:2px; line-height:1.35;">${dVisits.map(v => `#${esc(v.eventId)} (${esc(v.timeStr)})`).join('<br>')}</div>`
                             : '';
-                        const orderBadge = (s.hasViolation && s.violOrder)
+                        const orderBadge = (showViolOrder && s.hasViolation && s.violOrder)
                             ? `<span class="krk-viol-order ${s.violOrder === 1 ? 'is-first' : ''}" title="${esc(`${s.violOrder}-й нарушитель по времени (бой #${s.violFirstInfo.firstBattleId}, стр. ${s.violFirstInfo.firstPageNum}, раунд ${s.violFirstInfo.firstRound}: ${s.violFirstInfo.firstAction})`)}">${s.violOrder}</span>`
                             : '';
                         return `<tr class="${rowCls}">
@@ -3545,7 +3661,7 @@
                         const tone = isBless(r.category) ? 'bless' : (isAllowed(r.category) ? 'allowed' : 'viol');
                         const rowCls = tone === 'viol' ? 'krk-row-viol' : (tone === 'allowed' ? 'krk-row-allowed' : 'krk-row-bless');
                         const actorCls = tone === 'viol' ? 'krk-actor-viol' : (tone === 'allowed' ? 'krk-actor-allowed' : 'krk-actor-bless');
-                        const vInfo = isViolation(r.category) ? violOrderMap.get(r.actor) : null;
+                        const vInfo = (showViolOrder && isViolation(r.category)) ? violOrderMap.get(r.actor) : null;
                         const orderBadge = vInfo
                             ? `<span class="krk-viol-order ${vInfo.rank === 1 ? 'is-first' : ''}" title="${esc(`${vInfo.rank}-й нарушитель по времени в событии`)}">${vInfo.rank}</span>`
                             : '';
@@ -3585,7 +3701,7 @@
                 `Нарушений: ${violCount} | Разрешено: ${allowedCount} | Благословений: ${blessCount} | Персонажей: ${summary.length}`,
                 '',
                 '=== ПЕРСОНАЖИ И ЧТО ОНИ СДЕЛАЛИ ===',
-                ...summary.map(s => `${(s.hasViolation && s.violOrder) ? `#${s.violOrder} ` : ''}${s.actor} (${s.count} раз): ${[...s.actions].join(' | ')} [Бои: ${[...s.battles.keys()].join(', ')}]`),
+                ...summary.map(s => `${(showViolOrder && s.hasViolation && s.violOrder) ? `#${s.violOrder} ` : ''}${s.actor} (${s.count} раз): ${[...s.actions].join(' | ')} [Бои: ${[...s.battles.keys()].join(', ')}]`),
                 '',
                 '=== ПОДРОБНО ПО БОЯМ ===',
                 ...rows.map(r => `[Бой ${r.battleId}, стр.${r.pageNum}, р.${r.round}] ${r.actor} (${r.category}) -> ${r.action}${r.target ? ' (цель: ' + r.target + ')' : ''}`)
@@ -3608,6 +3724,7 @@
             running = true;
             stopFlag = false;
             lastScanOk = false;
+            showViolOrder = false;
             debugSaved = false;
             rawResults = [];
             seenKeys = new Set();
@@ -4180,6 +4297,164 @@
             return board.slice(0, SHAME_MAX_PLACES);
         }
 
+        function computeDailyViolators(eventsList, targetDateStr = getTodayServerDateStr()) {
+            const byActor = new Map();
+
+            for (const ev of (eventsList || [])) {
+                const { dateStr, timeStr } = getEventDateAndTime(ev);
+                if (!dateStr || dateStr !== targetDateStr) continue;
+
+                const evId = String(ev.eventId ?? '');
+                if (!evId) continue;
+
+                const violatorsInEvent = new Map(); // lowerNick -> { actor, count }
+
+                if (Array.isArray(ev.violators) && ev.violators.length) {
+                    for (const v of ev.violators) {
+                        const name = clean(v?.actor || '');
+                        const cnt = Number(v?.count || 0);
+                        if (name && cnt > 0) {
+                            violatorsInEvent.set(name.toLowerCase(), { actor: name, count: cnt });
+                        }
+                    }
+                }
+                if (Array.isArray(ev.actorStats) && ev.actorStats.length) {
+                    for (const st of ev.actorStats) {
+                        const name = clean(st?.actor || '');
+                        const cnt = Number(st?.violations || 0);
+                        if (name && cnt > 0) {
+                            const key = name.toLowerCase();
+                            const prev = violatorsInEvent.get(key);
+                            if (!prev || cnt > prev.count) {
+                                violatorsInEvent.set(key, { actor: prev?.actor || name, count: cnt });
+                            }
+                        }
+                    }
+                }
+                if (!violatorsInEvent.size && Array.isArray(ev.records)) {
+                    for (const rec of ev.records) {
+                        if (!rec || !isViolation(rec.category)) continue;
+                        const name = clean(rec.actor || '');
+                        if (!name) continue;
+                        const key = name.toLowerCase();
+                        const prev = violatorsInEvent.get(key);
+                        violatorsInEvent.set(key, {
+                            actor: prev?.actor || name,
+                            count: (prev?.count || 0) + 1
+                        });
+                    }
+                }
+
+                for (const [key, info] of violatorsInEvent.entries()) {
+                    if (!byActor.has(key)) {
+                        byActor.set(key, {
+                            actor: info.actor,
+                            spoiledEvents: new Map(),
+                            totalViolations: 0
+                        });
+                    }
+                    const entry = byActor.get(key);
+                    if (!entry.spoiledEvents.has(evId)) {
+                        entry.spoiledEvents.set(evId, { eventId: evId, timeStr, count: info.count });
+                        entry.totalViolations += info.count;
+                    }
+                }
+            }
+
+            const dailyMap = buildDailyAttendanceMap(eventsList, targetDateStr);
+            const list = [];
+
+            for (const [key, entry] of byActor.entries()) {
+                const spoiledList = [...entry.spoiledEvents.values()].sort((a, b) => Number(b.eventId) - Number(a.eventId));
+                const visits = dailyMap.get(key) || [];
+                list.push({
+                    actor: entry.actor,
+                    spoiledCountToday: spoiledList.length,
+                    spoiledEventsToday: spoiledList,
+                    totalViolationsToday: entry.totalViolations,
+                    visitsToday: visits
+                });
+            }
+
+            list.sort((a, b) =>
+                b.spoiledCountToday - a.spoiledCountToday ||
+                b.visitsToday.length - a.visitsToday.length ||
+                b.totalViolationsToday - a.totalViolationsToday ||
+                a.actor.localeCompare(b.actor)
+            );
+
+            return list;
+        }
+
+        function computeHolyRating(eventsList) {
+            const byActor = new Map();
+
+            for (const ev of (eventsList || [])) {
+                const evId = String(ev.eventId ?? '');
+                if (!evId) continue;
+
+                const eventBlessByActor = new Map();
+
+                if (Array.isArray(ev.actorStats) && ev.actorStats.length) {
+                    for (const st of ev.actorStats) {
+                        const name = clean(st?.actor || '');
+                        const bCnt = Number(st?.blessings || 0);
+                        if (name && bCnt > 0) {
+                            eventBlessByActor.set(name.toLowerCase(), { actor: name, count: bCnt });
+                        }
+                    }
+                } else if (Array.isArray(ev.records)) {
+                    for (const rec of ev.records) {
+                        if (!rec || !isBless(rec.category)) continue;
+                        const name = clean(rec.actor || '');
+                        if (!name) continue;
+                        const key = name.toLowerCase();
+                        const prev = eventBlessByActor.get(key);
+                        eventBlessByActor.set(key, {
+                            actor: prev?.actor || name,
+                            count: (prev?.count || 0) + 1
+                        });
+                    }
+                }
+
+                for (const [key, info] of eventBlessByActor.entries()) {
+                    if (!byActor.has(key)) {
+                        byActor.set(key, {
+                            actor: info.actor,
+                            blessingsCount: 0,
+                            eventsMap: new Map()
+                        });
+                    }
+                    const entry = byActor.get(key);
+                    if (!entry.eventsMap.has(evId)) {
+                        entry.eventsMap.set(evId, info.count);
+                        entry.blessingsCount += info.count;
+                    }
+                }
+            }
+
+            const board = [];
+            for (const entry of byActor.values()) {
+                if (entry.blessingsCount > 0) {
+                    const eventIds = [...entry.eventsMap.keys()].sort((a, b) => Number(b) - Number(a));
+                    board.push({
+                        actor: entry.actor,
+                        blessingsCount: entry.blessingsCount,
+                        eventsCount: eventIds.length,
+                        eventIds
+                    });
+                }
+            }
+
+            board.sort((a, b) =>
+                b.blessingsCount - a.blessingsCount ||
+                b.eventsCount - a.eventsCount ||
+                a.actor.localeCompare(b.actor)
+            );
+
+            return board.slice(0, 10);
+        }
+
         let openedFromHistory = false;
 
         function ensureHistoryBackButton() {
@@ -4390,17 +4665,19 @@
 
         function setKrakenSubTab(nextTab) {
             tab = nextTab;
-            if (tab === 'hist' || tab === 'shame' || tab === 'nick') {
+            if (tab === 'holy' || tab === 'daily' || tab === 'hist' || tab === 'shame' || tab === 'nick') {
                 openedFromHistory = false;
             }
             $('krk-tab-sum').className = tab === 'sum' ? 'krk-btn' : 'krk-btn krk-btn-gray';
             $('krk-tab-det').className = tab === 'det' ? 'krk-btn' : 'krk-btn krk-btn-gray';
+            if ($('krk-tab-holy')) $('krk-tab-holy').className = tab === 'holy' ? 'krk-top-sub-btn active' : 'krk-top-sub-btn';
+            if ($('krk-tab-daily')) $('krk-tab-daily').className = tab === 'daily' ? 'krk-top-sub-btn active' : 'krk-top-sub-btn';
             $('krk-tab-hist').className = tab === 'hist' ? 'krk-top-sub-btn active' : 'krk-top-sub-btn';
             $('krk-tab-shame').className = tab === 'shame' ? 'krk-top-sub-btn active' : 'krk-top-sub-btn';
 
             ensureHistoryBackButton();
 
-            if (tab === 'hist' || tab === 'shame' || tab === 'nick') {
+            if (tab === 'holy' || tab === 'daily' || tab === 'hist' || tab === 'shame' || tab === 'nick') {
                 $('krk-output').classList.add('hidden');
                 $('krk-addon-panel').classList.remove('hidden');
                 fetchSavedEventsFromD1().then(() => renderAddonPanel());
@@ -4431,6 +4708,7 @@
             if (!ev) return;
 
             openedFromHistory = true;
+            showViolOrder = false;
             $('krk-url-input').value = ev.url || `https://www.ereality.ru/event_kraken.php?id=${ev.eventId}`;
             krakenInfo = Array.isArray(ev.krakenInfo) ? ev.krakenInfo : [];
             renderKrakenInfo();
@@ -4473,7 +4751,135 @@
 
         function renderAddonPanel() {
             const panel = $('krk-addon-panel');
-            if (!panel || (tab !== 'hist' && tab !== 'shame' && tab !== 'nick')) return;
+            if (!panel || (tab !== 'holy' && tab !== 'daily' && tab !== 'hist' && tab !== 'shame' && tab !== 'nick')) return;
+
+            if (tab === 'holy') {
+                const allEvs = getEventsWithCurrentLive();
+                const board = computeHolyRating(allEvs);
+                if (!board.length) {
+                    panel.innerHTML = `
+                        <div class="krk-addon-head">
+                            <span class="krk-addon-title">✨ Святой рейтинг (Топ-10 по благословениям)</span>
+                            <span class="krk-addon-sub">Учитываются все благословения во всех сохранённых ивентах</span>
+                        </div>
+                        <div class="krk-empty">Пока нет данных о благословениях в сохранённых ивентах.</div>
+                    `;
+                    return;
+                }
+
+                panel.innerHTML = `
+                    <div class="krk-addon-head">
+                        <span class="krk-addon-title">✨ Святой рейтинг — Топ-${board.length} по благословениям</span>
+                        <span class="krk-addon-sub">Суммарное количество благословений за все проверенные ивенты (${allEvs.length})</span>
+                    </div>
+                    <div class="krk-holy-grid">
+                        ${board.map((item, idx) => {
+                            const place = idx + 1;
+                            const topCls = place === 1 ? 'top-1' : (place === 2 ? 'top-2' : (place === 3 ? 'top-3' : ''));
+                            const medal = place === 1 ? '🥇 ТОП-1' : (place === 2 ? '🥈 ТОП-2' : (place === 3 ? '🥉 ТОП-3' : `#${place}`));
+                            const eventsPreview = item.eventIds.slice(0, 12).map(id => `<span class="krk-daily-text is-link" data-open-event="${esc(id)}" title="Открыть ивент #${esc(id)}">#${esc(id)}</span>`).join(', ')
+                                + (item.eventIds.length > 12 ? ` <span style="color:#888;">и ещё ${item.eventIds.length - 12}</span>` : '');
+                            return `
+                                <div class="krk-holy-card ${topCls}">
+                                    <div class="krk-holy-rank">${medal}</div>
+                                    <div class="krk-holy-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
+                                    <div class="krk-holy-count">Благословений: <b>${item.blessingsCount}</b> <span style="color:#9aa0a6; font-size:11.5px;">(в ${item.eventsCount} ив.)</span></div>
+                                    <div class="krk-holy-events">Ивенты: ${eventsPreview}</div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+
+                panel.querySelectorAll('[data-open-event]').forEach(evEl => {
+                    evEl.onclick = () => loadSavedEventIntoScanner(evEl.getAttribute('data-open-event'));
+                });
+                panel.querySelectorAll('.krk-nick-copy').forEach(nickEl => {
+                    nickEl.onclick = async () => {
+                        const nick = nickEl.getAttribute('data-nick') || '';
+                        if (!nick) return;
+                        await copyToClipboard(`[${nick}]`);
+                        nickEl.classList.add('krk-nick-copied');
+                        setTimeout(() => nickEl.classList.remove('krk-nick-copied'), 650);
+                        $('krk-status').textContent = `Скопировано в буфер: [${nick}]`;
+                    };
+                });
+                return;
+            }
+
+            if (tab === 'daily') {
+                const todayDateStr = getTodayServerDateStr();
+                const dailyViolators = computeDailyViolators(getEventsWithCurrentLive(), todayDateStr);
+                if (!dailyViolators.length) {
+                    panel.innerHTML = `
+                        <div class="krk-addon-head">
+                            <span class="krk-addon-title">📅 Нарушители за сутки (${esc(todayDateStr)})</span>
+                            <span class="krk-addon-sub">Список обновляется в 00:00 (МСК) и пополняется по мере проверки ивентов</span>
+                        </div>
+                        <div class="krk-empty">За текущие сутки (${esc(todayDateStr)}) нарушителей пока нет (или ивенты за сегодня ещё не проверялись).</div>
+                    `;
+                    return;
+                }
+
+                panel.innerHTML = `
+                    <div class="krk-addon-head">
+                        <span class="krk-addon-title">📅 Нарушители за сутки (${esc(todayDateStr)}) — ${dailyViolators.length} чел.</span>
+                        <span class="krk-addon-sub">Обновляется в 00:00 (МСК) · Справа — посещения за сутки (1–2 красные, все 3 — зелёные)</span>
+                    </div>
+                    <div class="krk-daily-viol-list">
+                        ${dailyViolators.map(item => {
+                            const visits = item.visitsToday || [];
+                            const isMaxed = visits.length >= 3;
+                            const slotsHtml = [0, 1, 2].map(slotIdx => {
+                                const v = visits[slotIdx];
+                                const dotCls = isMaxed ? 'is-green' : (v ? 'is-red' : '');
+                                if (v) {
+                                    return `
+                                        <div class="krk-daily-slot" title="Сегодня (${esc(todayDateStr)}): ивент #${esc(v.eventId)} в ${esc(v.timeStr)}">
+                                            <span class="krk-daily-dot ${dotCls}"></span>
+                                            <span class="krk-daily-text is-link" data-open-event="${esc(v.eventId)}">#${esc(v.eventId)} · ${esc(v.timeStr)}</span>
+                                        </div>
+                                    `;
+                                }
+                                return `
+                                    <div class="krk-daily-slot" title="Посещение ${slotIdx + 1}/3 за сегодня (${esc(todayDateStr)}): не использовано">
+                                        <span class="krk-daily-dot ${dotCls}"></span>
+                                        <span class="krk-daily-text is-empty">—</span>
+                                    </div>
+                                `;
+                            }).join('');
+                            const spoiledEventsStr = item.spoiledEventsToday.map(ev => `#${esc(ev.eventId)} (${esc(ev.timeStr)})`).join(', ');
+                            return `
+                                <div class="krk-daily-viol-card">
+                                    <div class="krk-daily-viol-main">
+                                        <div class="krk-daily-viol-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
+                                        <div class="krk-daily-viol-stat">Запорото ивентов за сутки: <b>${item.spoiledCountToday}</b> <span style="color:#9aa0a6; font-size:11.5px;">(нарушений: ${item.totalViolationsToday})</span></div>
+                                        <div class="krk-daily-viol-events">Испорченные за день: ${spoiledEventsStr}</div>
+                                    </div>
+                                    <div class="krk-shame-daily" title="Посещений сегодня (${esc(todayDateStr)}): ${visits.length}/3">
+                                        ${slotsHtml}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+
+                panel.querySelectorAll('[data-open-event]').forEach(evEl => {
+                    evEl.onclick = () => loadSavedEventIntoScanner(evEl.getAttribute('data-open-event'));
+                });
+                panel.querySelectorAll('.krk-nick-copy').forEach(nickEl => {
+                    nickEl.onclick = async () => {
+                        const nick = nickEl.getAttribute('data-nick') || '';
+                        if (!nick) return;
+                        await copyToClipboard(`[${nick}]`);
+                        nickEl.classList.add('krk-nick-copied');
+                        setTimeout(() => nickEl.classList.remove('krk-nick-copied'), 650);
+                        $('krk-status').textContent = `Скопировано в буфер: [${nick}]`;
+                    };
+                });
+                return;
+            }
 
             if (tab === 'nick') {
                 const st = computeNickStatsAcrossEvents(activeNickSearch, getEventsWithCurrentLive());
@@ -4777,8 +5183,20 @@
 
         $('krk-tab-sum').onclick = () => setKrakenSubTab('sum');
         $('krk-tab-det').onclick = () => setKrakenSubTab('det');
+        if ($('krk-tab-holy')) $('krk-tab-holy').onclick = () => setKrakenSubTab('holy');
+        if ($('krk-tab-daily')) $('krk-tab-daily').onclick = () => setKrakenSubTab('daily');
         $('krk-tab-hist').onclick = () => setKrakenSubTab('hist');
         $('krk-tab-shame').onclick = () => setKrakenSubTab('shame');
+
+        const devLogoEl = $('dev-logo-btn');
+        if (devLogoEl) {
+            devLogoEl.onclick = () => {
+                showViolOrder = !showViolOrder;
+                if (tab === 'sum' || tab === 'det') {
+                    render();
+                }
+            };
+        }
 
         // Hook into completion of start() without touching its core scan loop
         const origStartBtnClick = $('krk-start-btn').onclick;
@@ -4799,7 +5217,7 @@
         }
 
         fetchSavedEventsFromD1().then(() => {
-            if (tab === 'hist' || tab === 'shame' || tab === 'nick') {
+            if (tab === 'holy' || tab === 'daily' || tab === 'hist' || tab === 'shame' || tab === 'nick') {
                 renderAddonPanel();
             } else if (rawResults.length > 0) {
                 render();
