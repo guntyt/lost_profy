@@ -1265,6 +1265,31 @@
             border-radius: 3px;
             padding: 0 3px;
         }
+        .krk-viol-order {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 5px;
+            margin-right: 7px;
+            border-radius: 4px;
+            font-size: 11.5px;
+            font-weight: 800;
+            line-height: 1;
+            vertical-align: middle;
+            background: rgba(244, 67, 54, 0.24);
+            color: #ff8a80;
+            border: 1px solid rgba(244, 67, 54, 0.55);
+            box-sizing: border-box;
+            user-select: none;
+        }
+        .krk-viol-order.is-first {
+            background: rgba(255, 193, 7, 0.26);
+            color: #ffd54f;
+            border-color: rgba(255, 193, 7, 0.7);
+            box-shadow: 0 0 8px rgba(255, 193, 7, 0.3);
+        }
 
         .krk-table a {
             color: #64b5f6;
@@ -3328,6 +3353,7 @@
                     battleId,
                     pageNum,
                     round: currentRound,
+                    seq: items.length,
                     actor,
                     category,
                     action,
@@ -3384,15 +3410,50 @@
             return 'bless';
         }
 
-        function buildSummary(rows) {
+        function compareChronological(a, b) {
+            const bDiff = Number(a.battleId || 0) - Number(b.battleId || 0);
+            if (bDiff !== 0) return bDiff;
+            const pDiff = Number(a.pageNum || 1) - Number(b.pageNum || 1);
+            if (pDiff !== 0) return pDiff;
+            const rA = Number(a.round);
+            const rB = Number(b.round);
+            if (!Number.isNaN(rA) && !Number.isNaN(rB) && rA !== rB) return rA - rB;
+            return Number(a.seq ?? 0) - Number(b.seq ?? 0);
+        }
+
+        function buildViolationOrderMap(records) {
+            const viols = (records || [])
+                .filter(r => isViolation(r.category))
+                .slice()
+                .sort(compareChronological);
+            const orderMap = new Map();
+            let rank = 1;
+            for (const r of viols) {
+                if (!orderMap.has(r.actor)) {
+                    orderMap.set(r.actor, {
+                        rank: rank++,
+                        firstBattleId: String(r.battleId || ''),
+                        firstPageNum: Number(r.pageNum || 1),
+                        firstRound: String(r.round || '?'),
+                        firstAction: String(r.action || '')
+                    });
+                }
+            }
+            return orderMap;
+        }
+
+        function buildSummary(rows, violOrderMap = new Map()) {
             const map = new Map();
             for (const r of rows) {
                 if (!map.has(r.actor)) {
+                    const vInfo = violOrderMap.get(r.actor) || null;
                     map.set(r.actor, {
                         actor: r.actor,
                         count: 0,
                         hasViolation: false,
                         hasAllowed: false,
+                        violOrder: vInfo ? vInfo.rank : null,
+                        violFirstInfo: vInfo,
                         cats: new Set(),
                         actions: new Set(),
                         battles: new Map()
@@ -3412,13 +3473,15 @@
                 Number(b.hasViolation) - Number(a.hasViolation) ||
                 Number(b.hasAllowed) - Number(a.hasAllowed) ||
                 b.count - a.count ||
+                ((a.violOrder || 999999) - (b.violOrder || 999999)) ||
                 a.actor.localeCompare(b.actor)
             );
         }
 
         function render() {
             const rows = getFiltered();
-            const summary = buildSummary(rows);
+            const violOrderMap = buildViolationOrderMap(rawResults);
+            const summary = buildSummary(rows, violOrderMap);
             const blessCount = rows.filter(r => isBless(r.category)).length;
             const allowedCount = rows.filter(r => isAllowed(r.category)).length;
             const violCount = rows.filter(r => isViolation(r.category)).length;
@@ -3463,8 +3526,11 @@
                         const dListHtml = dVisits.length
                             ? `<div style="font-size:11px; color:#cfd4da; margin-top:2px; line-height:1.35;">${dVisits.map(v => `#${esc(v.eventId)} (${esc(v.timeStr)})`).join('<br>')}</div>`
                             : '';
+                        const orderBadge = (s.hasViolation && s.violOrder)
+                            ? `<span class="krk-viol-order ${s.violOrder === 1 ? 'is-first' : ''}" title="${esc(`${s.violOrder}-й нарушитель по времени (бой #${s.violFirstInfo.firstBattleId}, стр. ${s.violFirstInfo.firstPageNum}, раунд ${s.violFirstInfo.firstRound}: ${s.violFirstInfo.firstAction})`)}">${s.violOrder}</span>`
+                            : '';
                         return `<tr class="${rowCls}">
-                            <td><b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b></td>
+                            <td>${orderBadge}<b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b></td>
                             <td>${s.count}</td>
                             <td>${[...s.cats].map(c => `<span class="krk-tag ${tagCls(c)}">${esc(c)}</span>`).join('')}</td>
                             <td>${esc([...s.actions].join(' | '))}</td>
@@ -3479,10 +3545,14 @@
                         const tone = isBless(r.category) ? 'bless' : (isAllowed(r.category) ? 'allowed' : 'viol');
                         const rowCls = tone === 'viol' ? 'krk-row-viol' : (tone === 'allowed' ? 'krk-row-allowed' : 'krk-row-bless');
                         const actorCls = tone === 'viol' ? 'krk-actor-viol' : (tone === 'allowed' ? 'krk-actor-allowed' : 'krk-actor-bless');
+                        const vInfo = isViolation(r.category) ? violOrderMap.get(r.actor) : null;
+                        const orderBadge = vInfo
+                            ? `<span class="krk-viol-order ${vInfo.rank === 1 ? 'is-first' : ''}" title="${esc(`${vInfo.rank}-й нарушитель по времени в событии`)}">${vInfo.rank}</span>`
+                            : '';
                         return `<tr class="${rowCls}">
                             <td><a href="${esc(r.pageUrl)}" target="_blank">${esc(r.battleId)} (стр.${esc(r.pageNum)})</a></td>
                             <td>${esc(r.round)}</td>
-                            <td><b class="${actorCls} krk-nick-copy" data-nick="${esc(r.actor)}" title="Кликни, чтобы скопировать [${esc(r.actor)}]">${esc(r.actor)}</b></td>
+                            <td>${orderBadge}<b class="${actorCls} krk-nick-copy" data-nick="${esc(r.actor)}" title="Кликни, чтобы скопировать [${esc(r.actor)}]">${esc(r.actor)}</b></td>
                             <td><span class="krk-tag ${tagCls(r.category)}">${esc(r.category)}</span> ${esc(r.action)}</td>
                             <td>${esc(r.target)}</td>
                         </tr>`;
@@ -3492,7 +3562,8 @@
 
         function formatTxt() {
             const rows = getFiltered();
-            const summary = buildSummary(rows);
+            const violOrderMap = buildViolationOrderMap(rawResults);
+            const summary = buildSummary(rows, violOrderMap);
             const blessCount = rows.filter(r => isBless(r.category)).length;
             const allowedCount = rows.filter(r => isAllowed(r.category)).length;
             const violCount = rows.filter(r => isViolation(r.category)).length;
@@ -3514,7 +3585,7 @@
                 `Нарушений: ${violCount} | Разрешено: ${allowedCount} | Благословений: ${blessCount} | Персонажей: ${summary.length}`,
                 '',
                 '=== ПЕРСОНАЖИ И ЧТО ОНИ СДЕЛАЛИ ===',
-                ...summary.map(s => `${s.actor} (${s.count} раз): ${[...s.actions].join(' | ')} [Бои: ${[...s.battles.keys()].join(', ')}]`),
+                ...summary.map(s => `${(s.hasViolation && s.violOrder) ? `#${s.violOrder} ` : ''}${s.actor} (${s.count} раз): ${[...s.actions].join(' | ')} [Бои: ${[...s.battles.keys()].join(', ')}]`),
                 '',
                 '=== ПОДРОБНО ПО БОЯМ ===',
                 ...rows.map(r => `[Бой ${r.battleId}, стр.${r.pageNum}, р.${r.round}] ${r.actor} (${r.category}) -> ${r.action}${r.target ? ' (цель: ' + r.target + ')' : ''}`)
@@ -3991,6 +4062,7 @@
                 });
             }
 
+            allRecords.sort(compareChronological);
             const infoMap = new Map(krakenInfo.map(i => [i.label, i.value]));
             const eventTs = parseKrakenDateToTs(infoMap.get('Приход Кракена') || '') || Date.now();
             const payload = {
@@ -4366,7 +4438,9 @@
             rawResults = [];
             seenKeys = new Set();
             const cleanActionTail = (act) => String(act || '').replace(/^([^,]+?)(?:,\s*(?:жизни|мана|энергия|[a-z0-9_]+)\s*:\s*[+-]?\d+)+$/i, '$1');
-            for (const r of (ev.records || [])) {
+            const evRecs = Array.isArray(ev.records) ? ev.records : [];
+            for (let idx = 0; idx < evRecs.length; idx++) {
+                const r = evRecs[idx];
                 const cleanedAct = cleanActionTail(r.action);
                 const key = `${r.battleId}|${r.round}|${r.actor}|${cleanedAct}|${r.target}`;
                 if (!seenKeys.has(key)) {
@@ -4375,6 +4449,7 @@
                         battleId: r.battleId,
                         pageNum: r.pageNum || 1,
                         round: r.round || '?',
+                        seq: idx,
                         actor: r.actor,
                         category: r.category || 'Нарушение / Прочее',
                         action: cleanedAct,
