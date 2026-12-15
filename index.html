@@ -3270,18 +3270,19 @@
                 const enRaw = clean((el.getAttribute('en') || el.getAttribute('energy') || '').split(';')[0]);
                 const resultAttr = el.getAttribute('result');
 
-                const parts = [];
-                if (itemName) parts.push(itemName);
-                if (hpRaw && hpRaw !== '0') parts.push(`жизни: ${hpRaw}`);
-                if (maRaw && maRaw !== '0') parts.push(`мана: ${maRaw}`);
-                if (enRaw && enRaw !== '0') parts.push(`энергия: ${enRaw}`);
+                const classifyParts = [];
+                if (itemName) classifyParts.push(itemName);
+                if (hpRaw && hpRaw !== '0') classifyParts.push(`жизни: ${hpRaw}`);
+                if (maRaw && maRaw !== '0') classifyParts.push(`мана: ${maRaw}`);
+                if (enRaw && enRaw !== '0') classifyParts.push(`энергия: ${enRaw}`);
 
-                for (const attr of el.attributes) {
-                    if (['name', 'title', 'text', 'p1', 'p2', 'hp', 'ma', 'mana', 'en', 'energy', 'img', 'type', 'result', 'n1', 'n2', 'pl', 'id'].includes(attr.name)) continue;
-                    const val = clean(attr.value.split(';')[0]);
-                    if (val && /^[+-]\d/.test(val)) {
-                        parts.push(`${attr.name}: ${val}`);
-                    }
+                const parts = [];
+                if (itemName) {
+                    parts.push(itemName);
+                } else {
+                    if (hpRaw && hpRaw !== '0') parts.push(`жизни: ${hpRaw}`);
+                    if (maRaw && maRaw !== '0') parts.push(`мана: ${maRaw}`);
+                    if (enRaw && enRaw !== '0') parts.push(`энергия: ${enRaw}`);
                 }
 
                 if (resultAttr === '2') parts.push('провал');
@@ -3289,7 +3290,10 @@
 
                 if (!parts.length && el.children.length === 0) {
                     const txt = clean(el.textContent);
-                    if (txt) parts.push(txt);
+                    if (txt) {
+                        parts.push(txt);
+                        classifyParts.push(txt);
+                    }
                 }
 
                 let action = parts.join(', ');
@@ -3301,9 +3305,10 @@
                     else continue;
                 }
 
-                if (/вмешался в бой/i.test(action)) continue;
+                const classifyText = classifyParts.join(', ') || action;
+                if (/вмешался в бой/i.test(classifyText)) continue;
 
-                const category = classify(iconHint, action, isArrow);
+                const category = classify(iconHint, classifyText, isArrow);
 
                 if (category === 'Свиток' || category === 'Свиток (урон)') {
                     battleMetrics.hasScrolls = true;
@@ -4351,8 +4356,10 @@
 
             rawResults = [];
             seenKeys = new Set();
+            const cleanActionTail = (act) => String(act || '').replace(/^([^,]+?)(?:,\s*(?:жизни|мана|энергия|[a-z0-9_]+)\s*:\s*[+-]?\d+)+$/i, '$1');
             for (const r of (ev.records || [])) {
-                const key = `${r.battleId}|${r.round}|${r.actor}|${r.action}|${r.target}`;
+                const cleanedAct = cleanActionTail(r.action);
+                const key = `${r.battleId}|${r.round}|${r.actor}|${cleanedAct}|${r.target}`;
                 if (!seenKeys.has(key)) {
                     seenKeys.add(key);
                     rawResults.push({
@@ -4361,7 +4368,7 @@
                         round: r.round || '?',
                         actor: r.actor,
                         category: r.category || 'Нарушение / Прочее',
-                        action: r.action,
+                        action: cleanedAct,
                         target: r.target || '',
                         battleUrl: `https://www.ereality.ru/log/#id${r.battleId}/page1`,
                         pageUrl: r.pageUrl || `https://www.ereality.ru/log/#id${r.battleId}/page${r.pageNum || 1}`
