@@ -3495,6 +3495,11 @@
                 const maRaw = clean((el.getAttribute('ma') || el.getAttribute('mana') || '').split(';')[0]);
                 const enRaw = clean((el.getAttribute('en') || el.getAttribute('energy') || '').split(';')[0]);
                 const resultAttr = el.getAttribute('result');
+                const okAttr = el.getAttribute('ok');
+
+                if (tag === 'bless') {
+                    if (okAttr === '0' || resultAttr === '2') continue;
+                }
 
                 const classifyParts = [];
                 if (itemName) classifyParts.push(itemName);
