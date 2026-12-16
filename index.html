@@ -1253,7 +1253,8 @@
             border-bottom: 1px dashed currentColor;
             padding-bottom: 1px;
             transition: opacity 0.15s, transform 0.15s;
-            display: inline-block;
+            display: inline;
+            white-space: nowrap;
         }
         .krk-nick-copy:hover {
             opacity: 0.8;
@@ -1294,8 +1295,9 @@
             display: inline-block;
             width: 14px;
             height: 14px;
-            margin-left: 5px;
-            vertical-align: -2px;
+            margin-left: 4px;
+            vertical-align: middle;
+            flex-shrink: 0;
             object-fit: contain;
             pointer-events: auto;
             cursor: help;
@@ -3726,7 +3728,7 @@
                             : '';
                         const holyBadge = getHolyTierIconHtml(s.actor, blessTotalsMap);
                         return `<tr class="${rowCls}">
-                            <td>${orderBadge}<b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b>${holyBadge}</td>
+                            <td style="white-space:nowrap;">${orderBadge}<span style="display:inline-flex; align-items:center; gap:2px; white-space:nowrap;"><b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b>${holyBadge}</span></td>
                             <td>${s.count}</td>
                             <td>${[...s.cats].map(c => `<span class="krk-tag ${tagCls(c)}">${esc(c)}</span>`).join('')}</td>
                             <td>${esc([...s.actions].join(' | '))}</td>
@@ -3749,7 +3751,7 @@
                         return `<tr class="${rowCls}">
                             <td><a href="${esc(r.pageUrl)}" target="_blank">${esc(r.battleId)} (стр.${esc(r.pageNum)})</a></td>
                             <td>${esc(r.round)}</td>
-                            <td>${orderBadge}<b class="${actorCls} krk-nick-copy" data-nick="${esc(r.actor)}" title="Кликни, чтобы скопировать [${esc(r.actor)}]">${esc(r.actor)}</b>${holyBadge}</td>
+                            <td style="white-space:nowrap;">${orderBadge}<span style="display:inline-flex; align-items:center; gap:2px; white-space:nowrap;"><b class="${actorCls} krk-nick-copy" data-nick="${esc(r.actor)}" title="Кликни, чтобы скопировать [${esc(r.actor)}]">${esc(r.actor)}</b>${holyBadge}</span></td>
                             <td><span class="krk-tag ${tagCls(r.category)}">${esc(r.category)}</span> ${esc(r.action)}</td>
                             <td>${esc(r.target)}</td>
                         </tr>`;
