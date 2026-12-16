@@ -1290,6 +1290,17 @@
             border-color: rgba(255, 193, 7, 0.7);
             box-shadow: 0 0 8px rgba(255, 193, 7, 0.3);
         }
+        .krk-holy-badge-icon {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            margin-left: 5px;
+            vertical-align: -2px;
+            object-fit: contain;
+            pointer-events: auto;
+            cursor: help;
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+        }
 
         .krk-table a {
             color: #64b5f6;
@@ -3690,9 +3701,12 @@
                 return;
             }
 
+            const allEvsForBadges = getEventsWithCurrentLive();
+            const blessTotalsMap = buildTotalBlessingsMap(allEvsForBadges);
+
             if (tab === 'sum') {
                 const todayDateStr = getTodayServerDateStr();
-                const dailyMap = buildDailyAttendanceMap(getEventsWithCurrentLive(), todayDateStr);
+                const dailyMap = buildDailyAttendanceMap(allEvsForBadges, todayDateStr);
                 $('krk-output').innerHTML = `<table class="krk-table">
                     <thead><tr><th>Персонаж</th><th>Раз</th><th>Категории</th><th>Что использовал</th><th>Бои</th><th title="Посещения Кракена за текущие сутки (${esc(todayDateStr)})">За сутки</th></tr></thead>
                     <tbody>${summary.map(s => {
@@ -3710,8 +3724,9 @@
                         const orderBadge = (showViolOrder && s.hasViolation && s.violOrder)
                             ? `<span class="krk-viol-order ${s.violOrder === 1 ? 'is-first' : ''}" title="${esc(`${s.violOrder}-й нарушитель по времени (бой #${s.violFirstInfo.firstBattleId}, стр. ${s.violFirstInfo.firstPageNum}, раунд ${s.violFirstInfo.firstRound}: ${s.violFirstInfo.firstAction})`)}">${s.violOrder}</span>`
                             : '';
+                        const holyBadge = getHolyTierIconHtml(s.actor, blessTotalsMap);
                         return `<tr class="${rowCls}">
-                            <td>${orderBadge}<b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b></td>
+                            <td>${orderBadge}<b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b>${holyBadge}</td>
                             <td>${s.count}</td>
                             <td>${[...s.cats].map(c => `<span class="krk-tag ${tagCls(c)}">${esc(c)}</span>`).join('')}</td>
                             <td>${esc([...s.actions].join(' | '))}</td>
@@ -3730,10 +3745,11 @@
                         const orderBadge = vInfo
                             ? `<span class="krk-viol-order ${vInfo.rank === 1 ? 'is-first' : ''}" title="${esc(`${vInfo.rank}-й нарушитель по времени в событии`)}">${vInfo.rank}</span>`
                             : '';
+                        const holyBadge = getHolyTierIconHtml(r.actor, blessTotalsMap);
                         return `<tr class="${rowCls}">
                             <td><a href="${esc(r.pageUrl)}" target="_blank">${esc(r.battleId)} (стр.${esc(r.pageNum)})</a></td>
                             <td>${esc(r.round)}</td>
-                            <td>${orderBadge}<b class="${actorCls} krk-nick-copy" data-nick="${esc(r.actor)}" title="Кликни, чтобы скопировать [${esc(r.actor)}]">${esc(r.actor)}</b></td>
+                            <td>${orderBadge}<b class="${actorCls} krk-nick-copy" data-nick="${esc(r.actor)}" title="Кликни, чтобы скопировать [${esc(r.actor)}]">${esc(r.actor)}</b>${holyBadge}</td>
                             <td><span class="krk-tag ${tagCls(r.category)}">${esc(r.category)}</span> ${esc(r.action)}</td>
                             <td>${esc(r.target)}</td>
                         </tr>`;
@@ -4518,6 +4534,72 @@
             );
 
             return board.slice(0, 10);
+        }
+
+        function buildTotalBlessingsMap(eventsList) {
+            const byActor = new Map();
+
+            for (const ev of (eventsList || [])) {
+                const evId = String(ev.eventId ?? '');
+                if (!evId) continue;
+
+                const eventBlessByActor = new Map();
+
+                if (Array.isArray(ev.actorStats) && ev.actorStats.length) {
+                    for (const st of ev.actorStats) {
+                        const name = clean(st?.actor || '');
+                        const bCnt = Number(st?.blessings || 0);
+                        if (name && bCnt > 0) {
+                            eventBlessByActor.set(name.toLowerCase(), bCnt);
+                        }
+                    }
+                } else if (Array.isArray(ev.records)) {
+                    for (const rec of ev.records) {
+                        if (!rec || !isBless(rec.category)) continue;
+                        const name = clean(rec.actor || '');
+                        if (!name) continue;
+                        const key = name.toLowerCase();
+                        eventBlessByActor.set(key, (eventBlessByActor.get(key) || 0) + 1);
+                    }
+                }
+
+                for (const [key, cnt] of eventBlessByActor.entries()) {
+                    if (!byActor.has(key)) {
+                        byActor.set(key, { total: 0, events: new Set() });
+                    }
+                    const entry = byActor.get(key);
+                    if (!entry.events.has(evId)) {
+                        entry.events.add(evId);
+                        entry.total += cnt;
+                    }
+                }
+            }
+
+            const totals = new Map();
+            for (const [key, entry] of byActor.entries()) {
+                totals.set(key, entry.total);
+            }
+            return totals;
+        }
+
+        const HOLY_TIERS = [
+            { min: 1000, icon: 'kraken_holy_icon_1000.png', label: '1000+ благословений' },
+            { min: 500,  icon: 'kraken_holy_icon_500.png',  label: '500+ благословений' },
+            { min: 200,  icon: 'kraken_holy_icon_200.png',  label: '200+ благословений' },
+            { min: 100,  icon: 'kraken_holy_icon_100.png',  label: '100+ благословений' },
+            { min: 50,   icon: 'kraken_holy_icon_50.png',   label: '50+ благословений' },
+            { min: 10,   icon: 'kraken_holy_icon_10.png',   label: '10+ благословений' }
+        ];
+
+        function getHolyTierIconHtml(actorName, blessTotalsMap) {
+            const key = clean(actorName || '').toLowerCase();
+            if (!key || !blessTotalsMap) return '';
+            const total = Number(blessTotalsMap.get(key) || 0);
+            if (total < 10) return '';
+            const tier = HOLY_TIERS.find(t => total >= t.min);
+            if (!tier) return '';
+            const titleText = `Святой ранг: ${tier.label} (всего благословений: ${total})`;
+            return `<img class="krk-holy-badge-icon" src="images/${tier.icon}" alt="${esc(tier.label)}" title="${esc(titleText)}" onerror="this.style.display='none'">`;
         }
 
         let openedFromHistory = false;
