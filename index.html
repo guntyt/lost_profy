@@ -1795,63 +1795,128 @@
             line-height: 1.35;
         }
         .krk-holy-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-            gap: 10px;
-        }
-        .krk-holy-card {
-            background: #2b2b36;
-            border: 1px solid rgba(76, 175, 80, 0.45);
-            border-radius: 8px;
-            padding: 11px 13px;
             display: flex;
             flex-direction: column;
-            gap: 5px;
+            align-items: center;
+            gap: 12px;
+        }
+        .krk-holy-card {
             position: relative;
-            transition: border-color 0.15s, transform 0.15s;
+            width: 100%;
+            max-width: 740px;
+            aspect-ratio: 1892 / 524;
+            background: transparent;
+            border: none;
+            display: flex;
+            align-items: center;
+            box-sizing: border-box;
+            transition: transform 0.18s ease, filter 0.18s ease;
         }
         .krk-holy-card:hover {
-            border-color: #69f0ae;
-            transform: translateY(-1px);
+            transform: translateY(-2px);
+            filter: brightness(1.05);
         }
-        .krk-holy-card.top-1 {
+        .krk-holy-card.is-fallback {
+            background: #2b2b36;
+            border: 1px solid rgba(76, 175, 80, 0.45);
+            border-radius: 10px;
+            aspect-ratio: auto;
+            min-height: 110px;
+        }
+        .krk-holy-card.is-fallback.top-1 {
             border-color: #ffd54f;
             box-shadow: 0 0 14px rgba(255, 213, 79, 0.28);
-            background: linear-gradient(160deg, rgba(255, 213, 79, 0.13), rgba(76, 175, 80, 0.08) 45%, #2b2b36 75%);
         }
-        .krk-holy-card.top-2 {
+        .krk-holy-card.is-fallback.top-2 {
             border-color: #cfd8dc;
             box-shadow: 0 0 12px rgba(207, 216, 220, 0.2);
-            background: linear-gradient(160deg, rgba(207, 216, 220, 0.11), rgba(76, 175, 80, 0.06) 45%, #2b2b36 75%);
         }
-        .krk-holy-card.top-3 {
+        .krk-holy-card.is-fallback.top-3 {
             border-color: #ff8a65;
             box-shadow: 0 0 12px rgba(255, 138, 101, 0.2);
-            background: linear-gradient(160deg, rgba(255, 138, 101, 0.11), rgba(76, 175, 80, 0.06) 45%, #2b2b36 75%);
         }
-        .krk-holy-rank {
-            font-size: 11px;
+        .krk-holy-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+            user-select: none;
+            display: block;
+            z-index: 1;
+        }
+        .krk-holy-content {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            padding: 4% 14% 4% 25.5%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 5px;
+            overflow: hidden;
+        }
+        .krk-holy-card.is-fallback .krk-holy-content {
+            padding: 14px 18px;
+        }
+        .krk-holy-nick-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .krk-holy-place-pill {
+            flex-shrink: 0;
+            font-size: clamp(12px, 1.8vw, 15px);
             font-weight: bold;
-            color: #ffcc00;
+            color: #69f0ae;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(105, 240, 174, 0.4);
+            border-radius: 5px;
+            padding: 2px 8px;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
         }
         .krk-holy-nick {
-            font-size: 14.5px;
-            font-weight: bold;
+            font-size: clamp(18px, 3vw, 27px);
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: 0.3px;
             color: #81c784;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.95);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
+        .krk-holy-card.top-1 .krk-holy-nick { color: #ffe082; }
+        .krk-holy-card.top-2 .krk-holy-nick { color: #eceff1; }
+        .krk-holy-card.top-3 .krk-holy-nick { color: #ffccbc; }
         .krk-holy-count {
-            font-size: 12.5px;
-            color: #e2e8f0;
+            font-size: clamp(12px, 1.7vw, 15px);
+            color: #f1f3f5;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
         }
         .krk-holy-count b {
             color: #69f0ae;
-            font-size: 14px;
         }
         .krk-holy-events {
-            font-size: 11px;
-            color: #9aa0a6;
+            font-size: clamp(11px, 1.35vw, 12.5px);
+            color: #cfd4da;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
             word-break: break-word;
-            line-height: 1.35;
+            line-height: 1.3;
+        }
+        @media (max-width: 640px) {
+            .krk-holy-content {
+                padding: 3.5% 12% 3.5% 24%;
+                gap: 4px;
+            }
         }
 
         @media (max-width: 1120px) {
@@ -2122,8 +2187,8 @@
             </div>
             <div class="krk-top-sub-group">
                 <button id="krk-tab-holy" class="krk-top-sub-btn" type="button" title="Святой рейтинг — топ-10 по благословениям">
-                    <img src="images/holy_rating.png" alt="Святой рейтинг" onerror="this.style.display='none'">
-                    <span>Святой рейтинг</span>
+                    <img src="images/holy_rating.png" alt="Святые" onerror="this.style.display='none'">
+                    <span>Святые</span>
                 </button>
                 <button id="krk-tab-daily" class="krk-top-sub-btn" type="button" title="Нарушители за текущие сутки (обновление в 00:00)">
                     <img src="images/daily_ruins_kraken.png" alt="За сутки" onerror="this.style.display='none'">
@@ -4775,16 +4840,25 @@
                     <div class="krk-holy-grid">
                         ${board.map((item, idx) => {
                             const place = idx + 1;
-                            const topCls = place === 1 ? 'top-1' : (place === 2 ? 'top-2' : (place === 3 ? 'top-3' : ''));
-                            const medal = place === 1 ? '🥇 ТОП-1' : (place === 2 ? '🥈 ТОП-2' : (place === 3 ? '🥉 ТОП-3' : `#${place}`));
-                            const eventsPreview = item.eventIds.slice(0, 12).map(id => `<span class="krk-daily-text is-link" data-open-event="${esc(id)}" title="Открыть ивент #${esc(id)}">#${esc(id)}</span>`).join(', ')
-                                + (item.eventIds.length > 12 ? ` <span style="color:#888;">и ещё ${item.eventIds.length - 12}</span>` : '');
+                            const topCls = place === 1 ? 'top-1' : (place === 2 ? 'top-2' : (place === 3 ? 'top-3' : 'rank-other'));
+                            const plaqueImg = place === 1
+                                ? 'images/kraken_holy_1.png'
+                                : (place === 2
+                                    ? 'images/kraken_holy_2.png'
+                                    : (place === 3 ? 'images/kraken_holy_3.png' : 'images/kraken_holy_10.png'));
+                            const eventsPreview = item.eventIds.slice(0, 14).map(id => `<span class="krk-daily-text is-link" data-open-event="${esc(id)}" title="Открыть ивент #${esc(id)}">#${esc(id)}</span>`).join(', ')
+                                + (item.eventIds.length > 14 ? ` <span style="color:#9aa0a6;">и ещё ${item.eventIds.length - 14}</span>` : '');
                             return `
                                 <div class="krk-holy-card ${topCls}">
-                                    <div class="krk-holy-rank">${medal}</div>
-                                    <div class="krk-holy-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
-                                    <div class="krk-holy-count">Благословений: <b>${item.blessingsCount}</b> <span style="color:#9aa0a6; font-size:11.5px;">(в ${item.eventsCount} ив.)</span></div>
-                                    <div class="krk-holy-events">Ивенты: ${eventsPreview}</div>
+                                    <img class="krk-holy-bg" src="${plaqueImg}" alt="Место ${place}" onerror="this.style.display='none'; this.parentElement.classList.add('is-fallback');">
+                                    <div class="krk-holy-content">
+                                        <div class="krk-holy-nick-row">
+                                            ${place > 3 ? `<span class="krk-holy-place-pill">#${place}</span>` : ''}
+                                            <div class="krk-holy-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
+                                        </div>
+                                        <div class="krk-holy-count">Благословений: <b>${item.blessingsCount}</b> <span style="color:#cfd4da; font-size:0.88em;">(в ${item.eventsCount} ив.)</span></div>
+                                        <div class="krk-holy-events">Ивенты: ${eventsPreview}</div>
+                                    </div>
                                 </div>
                             `;
                         }).join('')}
