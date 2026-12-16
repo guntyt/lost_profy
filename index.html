@@ -4823,20 +4823,12 @@
                 const board = computeHolyRating(allEvs);
                 if (!board.length) {
                     panel.innerHTML = `
-                        <div class="krk-addon-head">
-                            <span class="krk-addon-title">✨ Святой рейтинг (Топ-10 по благословениям)</span>
-                            <span class="krk-addon-sub">Учитываются все благословения во всех сохранённых ивентах</span>
-                        </div>
                         <div class="krk-empty">Пока нет данных о благословениях в сохранённых ивентах.</div>
                     `;
                     return;
                 }
 
                 panel.innerHTML = `
-                    <div class="krk-addon-head">
-                        <span class="krk-addon-title">✨ Святой рейтинг — Топ-${board.length} по благословениям</span>
-                        <span class="krk-addon-sub">Суммарное количество благословений за все проверенные ивенты (${allEvs.length})</span>
-                    </div>
                     <div class="krk-holy-grid">
                         ${board.map((item, idx) => {
                             const place = idx + 1;
@@ -5171,10 +5163,6 @@
                 const board = computeHallOfShame(savedEventsCache);
                 if (!board.length) {
                     panel.innerHTML = `
-                        <div class="krk-addon-head">
-                            <span class="krk-addon-title">🏛️ Доска позора (топ-20 за 30 дней)</span>
-                            <span class="krk-addon-sub">Попадают игроки от 3 испорченных ивентов за месяц</span>
-                        </div>
                         <div class="krk-empty">Пока ни у кого нет 3+ испорченных ивентов за последние 30 дней.</div>
                     `;
                     return;
@@ -5183,10 +5171,6 @@
                 const todayDateStr = getTodayServerDateStr();
                 const dailyMap = buildDailyAttendanceMap(getEventsWithCurrentLive(), todayDateStr);
                 panel.innerHTML = `
-                    <div class="krk-addon-head">
-                        <span class="krk-addon-title">🏛️ Доска позора — Топ-${board.length} (из 20 мест, от 3 ивентов за 30 дней)</span>
-                        <span class="krk-addon-sub">Справа — посещения за сегодня (${esc(todayDateStr)}): 1–2 красные, все 3 — зелёные (лимит исчерпан)</span>
-                    </div>
                     <div class="krk-shame-grid">
                         ${board.map((item, idx) => {
                             const place = idx + 1;
