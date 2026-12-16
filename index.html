@@ -1960,16 +1960,16 @@
     <button id="btn-mode-metal" class="mode-switch-btn" title="Металлург на ОВЛ" onclick="setCalculatorMode('metal')">
         <img src="images/МЕТАЛЛУРГ_ОВЛ.png" alt="Металлург на ОВЛ" onerror="this.outerHTML='🔥'">
     </button>
-    <button id="btn-mode-craft" class="mode-switch-btn active" title="Профы на Затерянных Островах" onclick="setCalculatorMode('craft')">
+    <button id="btn-mode-craft" class="mode-switch-btn" title="Профы на Затерянных Островах" onclick="setCalculatorMode('craft')">
         <img src="images/MPZ.png" alt="Профы на Затерянных Островах" onerror="this.outerHTML='🏝️'">
     </button>
-    <button id="btn-mode-kraken" class="mode-switch-btn" title="Сканер Кракена" onclick="setCalculatorMode('kraken')">
+    <button id="btn-mode-kraken" class="mode-switch-btn active" title="Сканер Кракена" onclick="setCalculatorMode('kraken')">
         <img src="images/kraken.png" alt="Сканер Кракена" onerror="this.outerHTML='🐙'">
     </button>
 </div>
 
 <div class="main-header">
-    <h1 id="main-title-text">ПРОФЫ НА ЗАТЕРЯННЫХ ОСТРОВАХ</h1>
+    <h1 id="main-title-text">СКАНЕР КРАКЕНА</h1>
     <div class="dev-credits">
         <span>Developed by Укринер</span>
         <img id="dev-logo-btn" src="images/logo.png" alt="Укринер Лого" style="cursor:pointer;" onerror="this.style.display='none'">
@@ -1977,7 +1977,7 @@
 </div>
 
 <!-- ==================== РЕЖИМ 1: ОСНОВНОЙ КАЛЬКУЛЯТОР ПРОФЕССИЙ ==================== -->
-<div id="craft-view">
+<div id="craft-view" class="hidden">
     <div class="nav-menu">
         <a href="#prof-carpenter" title="Плотник"><img src="images/плотник.png" alt="Плотник" onerror="this.outerHTML='ПЛОТНИК'"></a>
         <a href="#prof-artisan" title="Ремесленник"><img src="images/ремесленник.png" alt="Ремесленник" onerror="this.outerHTML='РЕМЕСЛЕС'"></a>
@@ -2162,7 +2162,7 @@
 </div>
 
 <!-- ==================== РЕЖИМ 3: СКАНЕР КРАКЕНА ==================== -->
-<div id="kraken-view" class="kraken-outer-wrapper hidden">
+<div id="kraken-view" class="kraken-outer-wrapper">
     <div class="krk-card">
         <div class="krk-row">
             <input id="krk-url-input" class="krk-input krk-input-url" type="text" onfocus="this.select()" placeholder="Вставь ссылку, например https://www.ereality.ru/event_kraken.php?id=225">
@@ -5378,6 +5378,7 @@
     })();
 
     // Инициализация калькуляторов
+    setCalculatorMode('kraken');
     renderRecipes();
     updateAll();
     renderMetallurgistCalc();
