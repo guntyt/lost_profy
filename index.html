@@ -2211,9 +2211,9 @@
                     <img src="images/history_kraken.png" alt="История" onerror="this.style.display='none'">
                     <span>История</span>
                 </button>
-                <button id="krk-tab-shame" class="krk-top-sub-btn" type="button" title="Доска позора">
-                    <img src="images/shame_kraken.png" alt="Доска позора" onerror="this.style.display='none'">
-                    <span>Доска позора</span>
+                <button id="krk-tab-shame" class="krk-top-sub-btn" type="button" title="Помойка">
+                    <img id="krk-shame-icon" src="images/shame_kraken_off.png" alt="Помойка" onerror="this.style.display='none'">
+                    <span>Помойка</span>
                 </button>
             </div>
         </div>
@@ -4828,6 +4828,10 @@
             if ($('krk-tab-daily')) $('krk-tab-daily').className = tab === 'daily' ? 'krk-top-sub-btn active' : 'krk-top-sub-btn';
             $('krk-tab-hist').className = tab === 'hist' ? 'krk-top-sub-btn active' : 'krk-top-sub-btn';
             $('krk-tab-shame').className = tab === 'shame' ? 'krk-top-sub-btn active' : 'krk-top-sub-btn';
+            if ($('krk-shame-icon')) {
+                $('krk-shame-icon').style.display = '';
+                $('krk-shame-icon').src = tab === 'shame' ? 'images/shame_kraken_on.png' : 'images/shame_kraken_off.png';
+            }
 
             ensureHistoryBackButton();
 
