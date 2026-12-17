@@ -1303,6 +1303,29 @@
             cursor: help;
             filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9));
         }
+        .krk-info-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            margin-left: 5px;
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1;
+            text-decoration: none !important;
+            color: #90caf9 !important;
+            background: rgba(33, 150, 243, 0.16);
+            border: 1px solid rgba(100, 181, 246, 0.45);
+            vertical-align: middle;
+            transition: background 0.15s, color 0.15s, transform 0.15s;
+        }
+        .krk-info-link:hover {
+            background: rgba(33, 150, 243, 0.35);
+            color: #fff !important;
+            transform: translateY(-1px);
+        }
 
         .krk-table a {
             color: #64b5f6;
@@ -3733,7 +3756,7 @@
                             : '';
                         const holyBadge = getHolyTierIconHtml(s.actor, blessTotalsMap);
                         return `<tr class="${rowCls}">
-                            <td style="white-space:nowrap;">${orderBadge}<span style="display:inline-flex; align-items:center; gap:2px; white-space:nowrap;"><b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b>${holyBadge}</span></td>
+                            <td style="white-space:nowrap;">${orderBadge}<span style="display:inline-flex; align-items:center; gap:2px; white-space:nowrap;"><b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b>${getCharacterInfoLinkHtml(s.actor)}${holyBadge}</span></td>
                             <td>${s.count}</td>
                             <td>${[...s.cats].map(c => `<span class="krk-tag ${tagCls(c)}">${esc(c)}</span>`).join('')}</td>
                             <td>${esc([...s.actions].join(' | '))}</td>
@@ -3756,7 +3779,7 @@
                         return `<tr class="${rowCls}">
                             <td><a href="${esc(r.pageUrl)}" target="_blank">${esc(r.battleId)} (стр.${esc(r.pageNum)})</a></td>
                             <td>${esc(r.round)}</td>
-                            <td style="white-space:nowrap;">${orderBadge}<span style="display:inline-flex; align-items:center; gap:2px; white-space:nowrap;"><b class="${actorCls} krk-nick-copy" data-nick="${esc(r.actor)}" title="Кликни, чтобы скопировать [${esc(r.actor)}]">${esc(r.actor)}</b>${holyBadge}</span></td>
+                            <td style="white-space:nowrap;">${orderBadge}<span style="display:inline-flex; align-items:center; gap:2px; white-space:nowrap;"><b class="${actorCls} krk-nick-copy" data-nick="${esc(r.actor)}" title="Кликни, чтобы скопировать [${esc(r.actor)}]">${esc(r.actor)}</b>${getCharacterInfoLinkHtml(r.actor)}${holyBadge}</span></td>
                             <td><span class="krk-tag ${tagCls(r.category)}">${esc(r.category)}</span> ${esc(r.action)}</td>
                             <td>${esc(r.target)}</td>
                         </tr>`;
@@ -4008,6 +4031,32 @@
         };
 
         $('krk-output').addEventListener('click', async (e) => {
+            const infoLink = e.target.closest('.krk-info-link');
+            if (infoLink) {
+                e.preventDefault();
+                const infoNick = infoLink.getAttribute('data-info-nick') || '';
+                if (!infoNick) return;
+                const key = clean(infoNick).toLowerCase();
+                if (charInfoIdCache.has(key)) {
+                    const directUrl = `https://www.ereality.ru/info${charInfoIdCache.get(key)}`;
+                    infoLink.href = directUrl;
+                    window.open(directUrl, '_blank', 'noopener,noreferrer');
+                    return;
+                }
+                const win = window.open('', '_blank');
+                $('krk-status').textContent = `Ищу ID персонажа ${infoNick}...`;
+                const resolvedUrl = await resolveCharacterInfoUrl(infoNick);
+                infoLink.href = resolvedUrl;
+                if (win) {
+                    win.location.href = resolvedUrl;
+                } else {
+                    window.open(resolvedUrl, '_blank', 'noopener,noreferrer');
+                }
+                $('krk-status').textContent = resolvedUrl.includes('/info') && !resolvedUrl.endsWith('/info')
+                    ? `Открыто инфо персонажа ${infoNick}: ${resolvedUrl}`
+                    : `Открыто инфо (ID для ${infoNick} не найден автоматически)`;
+                return;
+            }
             const nickEl = e.target.closest('.krk-nick-copy');
             if (!nickEl) return;
             const nick = nickEl.getAttribute('data-nick') || nickEl.textContent.trim();
@@ -4607,6 +4656,91 @@
             if (!tier) return '';
             const titleText = `Святой ранг: ${tier.label} (всего благословений: ${total})`;
             return `<img class="krk-holy-badge-icon" src="images/${tier.icon}" alt="${esc(tier.label)}" title="${esc(titleText)}" onerror="this.style.display='none'">`;
+        }
+
+        const CHAR_INFO_ID_CACHE_KEY = 'kraken_char_info_ids_v1';
+        const charInfoIdCache = new Map(Object.entries({
+            'укринер': '2184161'
+        }));
+        try {
+            const savedIds = JSON.parse(localStorage.getItem(CHAR_INFO_ID_CACHE_KEY) || '{}');
+            if (savedIds && typeof savedIds === 'object') {
+                for (const [k, v] of Object.entries(savedIds)) {
+                    if (k && v) charInfoIdCache.set(String(k).toLowerCase(), String(v));
+                }
+            }
+        } catch (e) {}
+
+        function saveCharInfoIdToCache(actorName, idStr) {
+            const key = clean(actorName || '').toLowerCase();
+            const idVal = String(idStr || '').replace(/[^\d]/g, '');
+            if (!key || !idVal) return;
+            charInfoIdCache.set(key, idVal);
+            try {
+                localStorage.setItem(CHAR_INFO_ID_CACHE_KEY, JSON.stringify(Object.fromEntries(charInfoIdCache)));
+            } catch (e) {}
+        }
+
+        function extractCharacterIdFromInfoHtml(htmlText, fallbackNick = '') {
+            if (!htmlText) return '';
+            const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+            const idEl = doc.querySelector('#infoIdHotKey');
+            if (idEl && /^\d+$/.test(clean(idEl.textContent))) {
+                return clean(idEl.textContent);
+            }
+            const mId = htmlText.match(/(?:^|[,;\s])id\s*=\s*(\d{3,10})(?:[,;\s]|$)/i);
+            if (mId) return mId[1];
+            const mEstate = htmlText.match(/estate_info\.php\?id=(\d{3,10})/i);
+            if (mEstate) return mEstate[1];
+            const mShips = htmlText.match(/ships_info\.php\?id=(\d{3,10})/i);
+            if (mShips) return mShips[1];
+            const scripts = [...doc.querySelectorAll('script')].map(s => s.textContent || '').join('\n');
+            const mScript = scripts.match(/(?:^|[,;\s])id\s*=\s*(\d{3,10})/i);
+            if (mScript) return mScript[1];
+            if (fallbackNick) {
+                const mName = htmlText.match(new RegExp(`_name\s*=\s*["']${fallbackNick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`, 'i'));
+                if (mName) {
+                    const mNear = htmlText.match(/id\s*=\s*(\d{3,10})/i);
+                    if (mNear) return mNear[1];
+                }
+            }
+            return '';
+        }
+
+        async function resolveCharacterInfoUrl(actorName) {
+            const nick = clean(actorName || '');
+            const key = nick.toLowerCase();
+            if (!nick) return 'https://www.ereality.ru/info';
+            if (charInfoIdCache.has(key)) {
+                return `https://www.ereality.ru/info${charInfoIdCache.get(key)}`;
+            }
+            try {
+                const searchUrl = `https://www.ereality.ru/info?echar=${encodeURIComponent(nick)}`;
+                const html = await fetchViaProxy(searchUrl);
+                const foundId = extractCharacterIdFromInfoHtml(html, nick);
+                if (foundId) {
+                    saveCharInfoIdToCache(nick, foundId);
+                    return `https://www.ereality.ru/info${foundId}`;
+                }
+            } catch (e) {
+                // fallback below
+            }
+            return 'https://www.ereality.ru/info';
+        }
+
+        function getCharacterInfoUrl(actorName) {
+            const key = clean(actorName || '').toLowerCase();
+            if (key && charInfoIdCache.has(key)) {
+                return `https://www.ereality.ru/info${charInfoIdCache.get(key)}`;
+            }
+            return 'https://www.ereality.ru/info';
+        }
+
+        function getCharacterInfoLinkHtml(actorName) {
+            const nick = clean(actorName || '');
+            if (!nick) return '';
+            const url = getCharacterInfoUrl(nick);
+            return `<a class="krk-info-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-info-nick="${esc(nick)}" title="Открыть инфо персонажа">i</a>`;
         }
 
         let openedFromHistory = false;
