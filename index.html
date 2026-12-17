@@ -3152,6 +3152,7 @@
             hasDeaths: false,
             playerIds: new Set(),
             actorBattles: new Map(),
+            combatActors: new Map(),
             eventTopActors: new Set(),
             hasScrolls: false,
             hasRealSpells: false,
@@ -3371,6 +3372,15 @@
                 battleMetrics.actorBattles.get(name).add(String(battleId));
             };
 
+            const recordCombatActor = (rawActor) => {
+                const name = parseName(rawActor);
+                if (!name || isMob(name) || /^щупальце/i.test(name)) return;
+                if (!battleMetrics.combatActors.has(name)) {
+                    battleMetrics.combatActors.set(name, new Set());
+                }
+                battleMetrics.combatActors.get(name).add(String(battleId));
+            };
+
             // Собираем всех игроков боя из <player> (даже если они не кастовали приёмы/благословения)
             for (const pl of root.querySelectorAll('player')) {
                 const pName = pl.getAttribute('name') || pl.getAttribute('nick') || pl.getAttribute('login') || pl.getAttribute('title') || pl.textContent || '';
@@ -3382,17 +3392,24 @@
                 }
                 if (team !== '2' && pName) {
                     recordActorInBattle(pName);
+                    recordCombatActor(pName);
                     if (/^\d+$/.test(rawPid)) {
                         saveCharInfoIdToCache(parseName(pName), rawPid);
                     }
                 }
             }
 
-            // Также фиксируем участников из любых узлов с p1/p2/actor/from/user/name1/target/to
+            // Фиксируем участников боя из боевых/игровых узлов (кроме чистого <bless>)
             for (const elAny of root.querySelectorAll('*')) {
+                const tagAny = elAny.tagName.toLowerCase();
                 for (const attrName of ['p1', 'p2', 'actor', 'from', 'user', 'name1', 'target', 'to']) {
                     const val = elAny.getAttribute(attrName);
-                    if (val) recordActorInBattle(val);
+                    if (val) {
+                        recordActorInBattle(val);
+                        if (tagAny !== 'bless') {
+                            recordCombatActor(val);
+                        }
+                    }
                 }
             }
 
@@ -3849,6 +3866,7 @@
                 hasDeaths: false,
                 playerIds: new Set(),
                 actorBattles: new Map(),
+                combatActors: new Map(),
                 eventTopActors: new Set(),
                 hasScrolls: false,
                 hasRealSpells: false,
@@ -4230,22 +4248,35 @@
                 if (!evId) continue;
 
                 const participants = new Set();
+                const hasExplicitBattleFlag = Array.isArray(ev.actorStats) && ev.actorStats.some(st => typeof st?.inBattle === 'boolean');
+                const combatSet = new Set(
+                    Array.isArray(ev.combatActors)
+                        ? ev.combatActors.map(n => String(n || '').trim().toLowerCase()).filter(Boolean)
+                        : []
+                );
+
                 if (Array.isArray(ev.actorStats)) {
                     for (const st of ev.actorStats) {
                         const n = String(st?.actor || '').trim().toLowerCase();
-                        if (n) participants.add(n);
+                        if (!n) continue;
+                        if (st?.inBattle === true || combatSet.has(n)) {
+                            participants.add(n);
+                        } else if (!hasExplicitBattleFlag && st?.inBattle !== false && (Number(st?.violations || 0) > 0 || Number(st?.spellsAndScrolls || 0) > 0)) {
+                            participants.add(n);
+                        }
                     }
                 }
                 if (Array.isArray(ev.records)) {
                     for (const rec of ev.records) {
+                        if (isBless(rec?.category)) continue;
                         const n = String(rec?.actor || '').trim().toLowerCase();
                         if (n) participants.add(n);
                     }
                 }
-                if (Array.isArray(ev.violators)) {
+                if (!hasExplicitBattleFlag && !combatSet.size && Array.isArray(ev.violators)) {
                     for (const v of ev.violators) {
                         const n = String(v?.actor || '').trim().toLowerCase();
-                        if (n) participants.add(n);
+                        if (n && Number(v?.count || 0) > 0) participants.add(n);
                     }
                 }
 
@@ -4318,6 +4349,7 @@
                         violations: 0,
                         spellsAndScrolls: 0,
                         blessings: 0,
+                        inBattle: false,
                         battles: []
                     });
                 }
@@ -4330,6 +4362,19 @@
                     for (const bId of bSet) {
                         if (bId && !st.battles.includes(String(bId))) {
                             st.battles.push(String(bId));
+                        }
+                    }
+                }
+            }
+            if (battleMetrics && battleMetrics.combatActors instanceof Map) {
+                for (const [nick, cSet] of battleMetrics.combatActors.entries()) {
+                    if (cSet && cSet.size > 0) {
+                        const st = ensureActorStat(String(nick));
+                        st.inBattle = true;
+                        for (const bId of cSet) {
+                            if (bId && !st.battles.includes(String(bId))) {
+                                st.battles.push(String(bId));
+                            }
                         }
                     }
                 }
@@ -4354,13 +4399,16 @@
                     }
                     if (isBless(r.category)) {
                         st.blessings++;
-                    } else if (
-                        r.category === 'Приём' ||
-                        r.category === 'Свиток' ||
-                        r.category === 'Свиток (урон)' ||
-                        r.category === 'Нарушение / Прочее'
-                    ) {
-                        st.spellsAndScrolls++;
+                    } else {
+                        st.inBattle = true;
+                        if (
+                            r.category === 'Приём' ||
+                            r.category === 'Свиток' ||
+                            r.category === 'Свиток (урон)' ||
+                            r.category === 'Нарушение / Прочее'
+                        ) {
+                            st.spellsAndScrolls++;
+                        }
                     }
                 }
 
@@ -4402,6 +4450,7 @@
                 battleIds: [...allBattleIdsSet],
                 violationsCount: allRecords.length,
                 violators: [...violByActor.entries()].map(([actor, count]) => ({ actor, count })),
+                combatActors: [...actorStatsMap.values()].filter(s => s.inBattle).map(s => s.actor),
                 actorStats: [...actorStatsMap.values()],
                 records: allRecords
             };
@@ -4986,24 +5035,31 @@
             const actorStatsMap = new Map();
             const ensure = (nick) => {
                 if (!actorStatsMap.has(nick)) {
-                    actorStatsMap.set(nick, { actor: nick, violations: 0, spellsAndScrolls: 0, blessings: 0, battles: [] });
+                    actorStatsMap.set(nick, { actor: nick, violations: 0, spellsAndScrolls: 0, blessings: 0, inBattle: false, battles: [] });
                 }
                 return actorStatsMap.get(nick);
             };
-            if (battleMetrics && battleMetrics.actorBattles instanceof Map) {
-                for (const [nick, bSet] of battleMetrics.actorBattles.entries()) {
-                    const st = ensure(String(nick));
-                    for (const b of bSet) if (!st.battles.includes(String(b))) st.battles.push(String(b));
+            if (battleMetrics && battleMetrics.combatActors instanceof Map) {
+                for (const [nick, cSet] of battleMetrics.combatActors.entries()) {
+                    if (cSet && cSet.size > 0) {
+                        const st = ensure(String(nick));
+                        st.inBattle = true;
+                        for (const b of cSet) if (!st.battles.includes(String(b))) st.battles.push(String(b));
+                    }
                 }
             }
             for (const r of rawResults) {
                 if (!r.actor) continue;
                 const st = ensure(String(r.actor));
                 if (r.battleId && !st.battles.includes(String(r.battleId))) st.battles.push(String(r.battleId));
-                if (isBless(r.category)) st.blessings++;
-                else if (isViolation(r.category)) {
-                    st.violations++;
-                    st.spellsAndScrolls++;
+                if (isBless(r.category)) {
+                    st.blessings++;
+                } else {
+                    st.inBattle = true;
+                    if (isViolation(r.category)) {
+                        st.violations++;
+                        st.spellsAndScrolls++;
+                    }
                 }
             }
 
@@ -5323,7 +5379,7 @@
                 if (bfBtn) {
                     bfBtn.onclick = async () => {
                         if (running) return;
-                        const toRescan = savedEventsCache.filter(e => !Array.isArray(e.actorStats) || !e.actorStats.length);
+                        const toRescan = savedEventsCache.filter(e => !Array.isArray(e.actorStats) || !e.actorStats.length || !e.actorStats.some(s => typeof s?.inBattle === 'boolean'));
                         if (!toRescan.length) {
                             $('krk-status').textContent = 'Все сохранённые ивенты уже содержат полные списки участников!';
                             return;
