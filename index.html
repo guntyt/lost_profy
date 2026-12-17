@@ -1466,17 +1466,17 @@
         .krk-top-sub-btn {
             background: #2b2b36;
             border: 2px solid #3f3f4e;
-            border-radius: 8px;
-            padding: 6px 8px;
+            border-radius: 10px;
+            padding: 10px 12px;
             cursor: pointer;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 4px;
-            min-width: 78px;
+            gap: 6px;
+            min-width: 112px;
             color: #ddd;
-            font-size: 11px;
+            font-size: 12.5px;
             font-weight: bold;
             transition: all 0.2s;
             box-shadow: 0 4px 10px rgba(0,0,0,0.35);
@@ -1493,10 +1493,10 @@
             box-shadow: 0 0 12px rgba(255, 152, 0, 0.35);
         }
         .krk-top-sub-btn img {
-            width: 34px;
-            height: 34px;
+            width: 68px;
+            height: 68px;
             object-fit: contain;
-            border-radius: 4px;
+            border-radius: 6px;
             display: block;
         }
         .krk-history-footer {
@@ -4656,12 +4656,26 @@
                 });
             }
 
-            list.sort((a, b) =>
-                b.spoiledCountToday - a.spoiledCountToday ||
-                b.visitsToday.length - a.visitsToday.length ||
-                b.totalViolationsToday - a.totalViolationsToday ||
-                a.actor.localeCompare(b.actor)
-            );
+            const shameBoard = computeHallOfShame(eventsList || []);
+            const shameRankMap = new Map();
+            shameBoard.forEach((shameItem, idx) => {
+                const nickKey = clean(shameItem?.actor || '').toLowerCase();
+                if (nickKey && !shameRankMap.has(nickKey)) {
+                    shameRankMap.set(nickKey, idx + 1);
+                }
+            });
+
+            list.sort((a, b) => {
+                const rankA = shameRankMap.get(clean(a.actor || '').toLowerCase()) || 999999;
+                const rankB = shameRankMap.get(clean(b.actor || '').toLowerCase()) || 999999;
+                return (
+                    rankA - rankB ||
+                    b.spoiledCountToday - a.spoiledCountToday ||
+                    b.visitsToday.length - a.visitsToday.length ||
+                    b.totalViolationsToday - a.totalViolationsToday ||
+                    a.actor.localeCompare(b.actor)
+                );
+            });
 
             return list;
         }
