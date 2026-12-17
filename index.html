@@ -4034,6 +4034,40 @@
             $('krk-status').textContent = `Скопировано нарушителей с текстом (${violNicks.length}): ${formatted}`;
         };
 
+        async function handleInfoLinkClick(e) {
+            const infoLink = e.target.closest('.krk-info-link');
+            if (!infoLink) return false;
+            e.preventDefault();
+            const infoNick = infoLink.getAttribute('data-info-nick') || '';
+            if (!infoNick) return true;
+            const key = clean(infoNick).toLowerCase();
+            if (charInfoIdCache.has(key)) {
+                const directUrl = `https://www.ereality.ru/info${charInfoIdCache.get(key)}`;
+                infoLink.href = directUrl;
+                window.open(directUrl, '_blank', 'noopener,noreferrer');
+                return true;
+            }
+            const win = window.open('', '_blank');
+            $('krk-status').textContent = `Ищу ID персонажа ${infoNick}...`;
+            const resolvedUrl = await resolveCharacterInfoUrl(infoNick);
+            infoLink.href = resolvedUrl;
+            if (win) {
+                win.location.href = resolvedUrl;
+            } else {
+                window.open(resolvedUrl, '_blank', 'noopener,noreferrer');
+            }
+            $('krk-status').textContent = /ereality\.ru\/info\d+/.test(resolvedUrl)
+                ? `Открыто инфо персонажа ${infoNick}: ${resolvedUrl}`
+                : `ID для ${infoNick} не найден в кэше — открыт поиск по нику`;
+            return true;
+        }
+
+        if ($('krk-addon-panel')) {
+            $('krk-addon-panel').addEventListener('click', async (e) => {
+                await handleInfoLinkClick(e);
+            });
+        }
+
         $('krk-output').addEventListener('click', async (e) => {
             const infoLink = e.target.closest('.krk-info-link');
             if (infoLink) {
@@ -5095,7 +5129,7 @@
                                     <div class="krk-holy-content">
                                         <div class="krk-holy-nick-row">
                                             ${place > 3 ? `<span class="krk-holy-place-pill">#${place}</span>` : ''}
-                                            <div class="krk-holy-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
+                                            <div class="krk-holy-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span>${getCharacterInfoLinkHtml(item.actor)}</div>
                                         </div>
                                         <div class="krk-holy-count">Благословений: <b>${item.blessingsCount}</b> <span style="color:#cfd4da; font-size:0.88em;">(в ${item.eventsCount} ив.)</span></div>
                                         <div class="krk-holy-events">Ивенты: ${eventsPreview}</div>
@@ -5457,7 +5491,7 @@
                                         <div class="krk-shame-main">
                                             <div class="krk-shame-nick-row">
                                                 ${place > 3 ? `<span class="krk-shame-place-pill">#${place}</span>` : ''}
-                                                <div class="krk-shame-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
+                                                <div class="krk-shame-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span>${getCharacterInfoLinkHtml(item.actor)}</div>
                                             </div>
                                             <div class="krk-shame-count">Испорчено ивентов: <b>${item.spoiledCount}</b> (за 30 дн.)</div>
                                             <div class="krk-shame-events" title="Ивенты: ${eventsText}">Ивенты: ${eventsText}</div>
