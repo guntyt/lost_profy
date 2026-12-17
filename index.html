@@ -3499,6 +3499,24 @@
             ]);
 
             let currentRound = '?';
+            let currentRoundTime = '';
+            let currentRoundTimeSec = null;
+
+            const extractTimeStr = (raw) => {
+                if (!raw) return '';
+                const m = String(raw).match(/\b(\d{1,2}:\d{2}(?::\d{2})?)\b/);
+                return m ? m[1] : '';
+            };
+
+            const timeStrToSeconds = (tStr) => {
+                if (!tStr) return null;
+                const parts = tStr.split(':').map(Number);
+                if (parts.some(n => Number.isNaN(n))) return null;
+                if (parts.length === 2) return parts[0] * 3600 + parts[1] * 60;
+                if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+                return null;
+            };
+
             const nodes = root.querySelectorAll('*');
 
             for (const el of nodes) {
@@ -3506,6 +3524,13 @@
 
                 if (tag === 'round') {
                     currentRound = el.getAttribute('n') || el.getAttribute('num') || currentRound;
+                    const tAttr = el.getAttribute('t') || el.getAttribute('time') || el.getAttribute('ts') ||
+                                  el.getAttribute('date') || el.getAttribute('title') || el.textContent || '';
+                    const parsedT = extractTimeStr(tAttr);
+                    if (parsedT) {
+                        currentRoundTime = parsedT;
+                        currentRoundTimeSec = timeStrToSeconds(parsedT);
+                    }
                     continue;
                 }
 
@@ -3592,10 +3617,18 @@
                     battleMetrics.hasRealSpells = true;
                 }
 
+                const elTimeStr = extractTimeStr(
+                    el.getAttribute('t') || el.getAttribute('time') || el.getAttribute('ts') || ''
+                );
+                const effTimeStr = elTimeStr || currentRoundTime;
+                const effTimeSec = elTimeStr ? timeStrToSeconds(elTimeStr) : currentRoundTimeSec;
+
                 items.push({
                     battleId,
                     pageNum,
                     round: currentRound,
+                    roundTime: effTimeStr,
+                    roundTimeSec: effTimeSec,
                     seq: items.length,
                     actor,
                     category,
@@ -3654,6 +3687,11 @@
         }
 
         function compareChronological(a, b) {
+            const tA = (typeof a.roundTimeSec === 'number' && !Number.isNaN(a.roundTimeSec)) ? a.roundTimeSec : null;
+            const tB = (typeof b.roundTimeSec === 'number' && !Number.isNaN(b.roundTimeSec)) ? b.roundTimeSec : null;
+            if (tA !== null && tB !== null && tA !== tB) {
+                return tA - tB;
+            }
             const bDiff = Number(a.battleId || 0) - Number(b.battleId || 0);
             if (bDiff !== 0) return bDiff;
             const pDiff = Number(a.pageNum || 1) - Number(b.pageNum || 1);
@@ -3678,6 +3716,7 @@
                         firstBattleId: String(r.battleId || ''),
                         firstPageNum: Number(r.pageNum || 1),
                         firstRound: String(r.round || '?'),
+                        firstRoundTime: String(r.roundTime || ''),
                         firstAction: String(r.action || '')
                     });
                 }
@@ -3773,7 +3812,7 @@
                             ? `<div style="font-size:11px; color:#cfd4da; margin-top:2px; line-height:1.35;">${dVisits.map(v => `#${esc(v.eventId)} (${esc(v.timeStr)})`).join('<br>')}</div>`
                             : '';
                         const orderBadge = (showViolOrder && s.hasViolation && s.violOrder)
-                            ? `<span class="krk-viol-order ${s.violOrder === 1 ? 'is-first' : ''}" title="${esc(`${s.violOrder}-й нарушитель по времени (бой #${s.violFirstInfo.firstBattleId}, стр. ${s.violFirstInfo.firstPageNum}, раунд ${s.violFirstInfo.firstRound}: ${s.violFirstInfo.firstAction})`)}">${s.violOrder}</span>`
+                            ? `<span class="krk-viol-order ${s.violOrder === 1 ? 'is-first' : ''}" title="${esc(`${s.violOrder}-й нарушитель по времени (${s.violFirstInfo.firstRoundTime ? 'время ' + s.violFirstInfo.firstRoundTime + ', ' : ''}бой #${s.violFirstInfo.firstBattleId}, стр. ${s.violFirstInfo.firstPageNum}, раунд ${s.violFirstInfo.firstRound}: ${s.violFirstInfo.firstAction})`)}">${s.violOrder}</span>`
                             : '';
                         const holyBadge = getHolyTierIconHtml(s.actor, blessTotalsMap);
                         return `<tr class="${rowCls}">
@@ -4445,6 +4484,8 @@
                     battleId: String(r.battleId || ''),
                     pageNum: Number(r.pageNum || 1),
                     round: String(r.round || '?'),
+                    roundTime: String(r.roundTime || ''),
+                    roundTimeSec: (typeof r.roundTimeSec === 'number') ? r.roundTimeSec : null,
                     actor: String(r.actor || ''),
                     category: String(r.category || ''),
                     action: String(r.action || ''),
@@ -5204,6 +5245,8 @@
                         battleId: r.battleId,
                         pageNum: r.pageNum || 1,
                         round: r.round || '?',
+                        roundTime: r.roundTime || '',
+                        roundTimeSec: (typeof r.roundTimeSec === 'number') ? r.roundTimeSec : null,
                         seq: idx,
                         actor: r.actor,
                         category: r.category || 'Нарушение / Прочее',
