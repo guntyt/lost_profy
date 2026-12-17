@@ -4243,7 +4243,6 @@
                 const { dateStr, timeStr } = getEventDateAndTime(ev);
                 if (!dateStr || dateStr !== targetDateStr) continue;
 
-                if (isBlockedCorruptedEvent(ev)) continue;
                 const evId = String(ev.eventId ?? '');
                 if (!evId) continue;
 
@@ -4254,25 +4253,47 @@
                         ? ev.combatActors.map(n => String(n || '').trim().toLowerCase()).filter(Boolean)
                         : []
                 );
+                const actorsWithNonBlessRecords = new Set();
+                const actorsWithAnyRecords = new Set();
 
-                if (Array.isArray(ev.actorStats)) {
-                    for (const st of ev.actorStats) {
-                        const n = String(st?.actor || '').trim().toLowerCase();
+                if (Array.isArray(ev.records)) {
+                    for (const rec of ev.records) {
+                        const n = String(rec?.actor || '').trim().toLowerCase();
                         if (!n) continue;
-                        if (st?.inBattle === true || combatSet.has(n)) {
-                            participants.add(n);
-                        } else if (!hasExplicitBattleFlag && st?.inBattle !== false && (Number(st?.violations || 0) > 0 || Number(st?.spellsAndScrolls || 0) > 0)) {
-                            participants.add(n);
+                        actorsWithAnyRecords.add(n);
+                        if (!isBless(rec?.category)) {
+                            actorsWithNonBlessRecords.add(n);
                         }
                     }
                 }
-                if (Array.isArray(ev.records)) {
-                    for (const rec of ev.records) {
-                        if (isBless(rec?.category)) continue;
-                        const n = String(rec?.actor || '').trim().toLowerCase();
-                        if (n) participants.add(n);
+
+                if (Array.isArray(ev.actorStats) && ev.actorStats.length) {
+                    for (const st of ev.actorStats) {
+                        const n = String(st?.actor || '').trim().toLowerCase();
+                        if (!n) continue;
+                        const bCnt = Number(st?.blessings || 0);
+                        const vCnt = Number(st?.violations || 0);
+                        const sCnt = Number(st?.spellsAndScrolls || 0);
+                        const hasBattlesArr = Array.isArray(st?.battles) && st.battles.length > 0;
+                        const isPureBlessOnly = (bCnt > 0 && vCnt === 0 && sCnt === 0 && !hasBattlesArr && !actorsWithNonBlessRecords.has(n));
+
+                        if (st?.inBattle === true || combatSet.has(n)) {
+                            participants.add(n);
+                        } else if (st?.inBattle === false) {
+                            // Explicitly marked as not in battle
+                            continue;
+                        } else if (!hasExplicitBattleFlag && !isPureBlessOnly) {
+                            if (vCnt > 0 || sCnt > 0 || hasBattlesArr || actorsWithNonBlessRecords.has(n) || !actorsWithAnyRecords.has(n)) {
+                                participants.add(n);
+                            }
+                        }
                     }
                 }
+
+                for (const n of actorsWithNonBlessRecords) {
+                    participants.add(n);
+                }
+
                 if (!hasExplicitBattleFlag && !combatSet.size && Array.isArray(ev.violators)) {
                     for (const v of ev.violators) {
                         const n = String(v?.actor || '').trim().toLowerCase();
