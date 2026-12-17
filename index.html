@@ -4221,14 +4221,13 @@
         function buildDailyAttendanceMap(eventsList, targetDateStr = getTodayServerDateStr()) {
             const byActor = new Map();
             for (const ev of (eventsList || [])) {
+                if (isBlockedCorruptedEvent(ev)) continue;
                 const { dateStr, timeStr } = getEventDateAndTime(ev);
                 if (!dateStr || dateStr !== targetDateStr) continue;
 
+                if (isBlockedCorruptedEvent(ev)) continue;
                 const evId = String(ev.eventId ?? '');
                 if (!evId) continue;
-                if (Number(evId) === 3 && (!ev.url || !/event_kraken\.php\?[^#]*\bid=3(?:&|$)/i.test(String(ev.url)))) {
-                    continue;
-                }
 
                 const participants = new Set();
                 if (Array.isArray(ev.actorStats)) {
@@ -4278,7 +4277,19 @@
             return mBare ? mBare[1] : '';
         }
 
+        function isBlockedCorruptedEvent(ev) {
+            if (!ev) return false;
+            const idNum = Number(ev.eventId);
+            return idNum === 3;
+        }
+
+        function sanitizeEventsList(list) {
+            if (!Array.isArray(list)) return [];
+            return list.filter(ev => !isBlockedCorruptedEvent(ev));
+        }
+
         function upsertLocalEvent(record) {
+            if (isBlockedCorruptedEvent(record)) return;
             const idx = savedEventsCache.findIndex(item => String(item.eventId) === String(record.eventId));
             if (idx >= 0) {
                 savedEventsCache[idx] = record;
@@ -4419,9 +4430,7 @@
                 if (Array.isArray(data.events)) {
                     for (const ev of data.events) {
                         if (ev && ev.eventId !== undefined) {
-                            const evIdNum = Number(ev.eventId);
-                            const evUrlStr = String(ev.url || '');
-                            if (evIdNum === 3 && (!evUrlStr || !/event_kraken\.php\?[^#]*\bid=3(?:&|$)/i.test(evUrlStr))) {
+                            if (isBlockedCorruptedEvent(ev)) {
                                 continue;
                             }
                             upsertLocalEvent({
@@ -4450,6 +4459,7 @@
             const actorSpoiledEvents = new Map();
 
             for (const ev of eventsList) {
+                if (isBlockedCorruptedEvent(ev)) continue;
                 const evTime = getEventTimestamp(ev);
                 if (evTime && evTime < cutoff) continue;
 
@@ -4500,6 +4510,7 @@
             const byActor = new Map();
 
             for (const ev of (eventsList || [])) {
+                if (isBlockedCorruptedEvent(ev)) continue;
                 const { dateStr, timeStr } = getEventDateAndTime(ev);
                 if (!dateStr || dateStr !== targetDateStr) continue;
 
@@ -4589,6 +4600,7 @@
             const byActor = new Map();
 
             for (const ev of (eventsList || [])) {
+                if (isBlockedCorruptedEvent(ev)) continue;
                 const evId = String(ev.eventId ?? '');
                 if (!evId) continue;
 
@@ -4658,6 +4670,7 @@
             const byActor = new Map();
 
             for (const ev of (eventsList || [])) {
+                if (isBlockedCorruptedEvent(ev)) continue;
                 const evId = String(ev.eventId ?? '');
                 if (!evId) continue;
 
@@ -4865,6 +4878,7 @@
             let matchedExactNick = '';
 
             for (const ev of eventsList) {
+                if (isBlockedCorruptedEvent(ev)) continue;
                 const evId = String(ev.eventId);
                 let foundInEvent = false;
                 let spoiledInEvent = false;
@@ -5582,10 +5596,7 @@
         }
 
         fetchSavedEventsFromD1().then(() => {
-            savedEventsCache = savedEventsCache.filter(ev => {
-                const idNum = Number(ev?.eventId);
-                return !(idNum === 3 && (!ev?.url || !/event_kraken\.php\?[^#]*\bid=3(?:&|$)/i.test(String(ev.url))));
-            });
+            savedEventsCache = sanitizeEventsList(savedEventsCache);
             try { localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(savedEventsCache)); } catch (e) {}
             if (tab === 'holy' || tab === 'daily' || tab === 'hist' || tab === 'shame' || tab === 'nick') {
                 renderAddonPanel();
