@@ -4991,6 +4991,34 @@
 
         let activeNickSearch = '';
 
+        function countKrakenBanGiftsFromInfoHtml(htmlText) {
+            if (!htmlText) {
+                return { count: 0, blocksCount: 0, totalBlockedHours: 0, inCycle: 0, toNextBlock: 5 };
+            }
+            const matches = htmlText.match(/["'][^"']*kraken_cthulhu_fhtagn\.png["']/gi) || [];
+            const count = matches.length;
+            const blocksCount = Math.floor(count / 5);
+            const inCycle = count % 5;
+            const toNextBlock = inCycle === 0 ? 5 : 5 - inCycle;
+            return {
+                count,
+                blocksCount,
+                totalBlockedHours: blocksCount * 24,
+                inCycle,
+                toNextBlock
+            };
+        }
+
+        async function fetchKrakenBanGiftsForNick(actorName) {
+            const infoUrl = await resolveCharacterInfoUrl(actorName);
+            if (!/ereality\.ru\/info\d+/.test(infoUrl)) {
+                return { ok: false, error: 'Не удалось определить ID персонажа' };
+            }
+            const html = await fetchViaProxy(infoUrl);
+            const stat = countKrakenBanGiftsFromInfoHtml(html);
+            return { ok: true, infoUrl, ...stat };
+        }
+
         function computeNickStatsAcrossEvents(nickQuery, eventsList) {
             const needle = String(nickQuery || '').trim().toLowerCase();
             const matchedEvents = new Set();
@@ -5410,7 +5438,10 @@
                     <div class="krk-nick-profile-card">
                         <div class="krk-nick-profile-header">
                             <span class="krk-nick-profile-title">🔎 Статистика персонажа: ${esc(st.displayNick)}</span>
-                            <span class="krk-addon-sub">Ивентов в базе: ${savedEventsCache.length} · С полным списком участников: ${savedEventsCache.filter(e => Array.isArray(e.actorStats) && e.actorStats.length > 0).length}</span>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <button id="krk-check-ban-gifts-btn" type="button" class="krk-btn krk-btn-orange" style="padding:5px 10px; font-size:12px;">🐙 Подарки бана (kraken_cthulhu_fhtagn.png)</button>
+                                <span class="krk-addon-sub">Ивентов в базе: ${savedEventsCache.length} · С полным списком участников: ${savedEventsCache.filter(e => Array.isArray(e.actorStats) && e.actorStats.length > 0).length}</span>
+                            </div>
                         </div>
                         <div class="krk-nick-metrics-grid">
                             <div class="krk-nick-metric">
@@ -5438,6 +5469,7 @@
                                 <span class="krk-nick-metric-val" style="color:#81c784;">${st.blessingsCount}</span>
                             </div>
                         </div>
+                        <div id="krk-ban-gifts-result" class="krk-nick-events-list hidden" style="background:#1e1e24; border:1px solid #3f3f4e; border-radius:6px; padding:10px 12px;"></div>
                         <div class="krk-nick-events-list">
                             <div><b>Посещения за сутки (${todayCount}/3):</b> ${st.todayVisits.length ? st.todayVisits.map(v => `<span class="krk-daily-text is-link" data-open-event="${esc(v.eventId)}" title="Открыть ивент #${esc(v.eventId)}">#${esc(v.eventId)} (${esc(v.timeStr)})</span>`).join(', ') : 'сегодня не участвовал'}</div>
                             <div><b>Все ивенты с участием:</b> ${st.eventIds.length ? st.eventIds.map(id => `#${esc(id)}`).join(', ') : 'нет записей'}</div>
@@ -5491,6 +5523,30 @@
                         $('krk-status').textContent = `Обновление завершено: обновлено ${okCount}, пропущено ${skipCount}.`;
                         if (tab === 'nick') {
                             renderAddonPanel();
+                        }
+                    };
+                }
+                const giftBtn = $('krk-check-ban-gifts-btn');
+                const giftBox = $('krk-ban-gifts-result');
+                if (giftBtn && giftBox) {
+                    giftBtn.onclick = async () => {
+                        giftBtn.disabled = true;
+                        giftBox.classList.remove('hidden');
+                        giftBox.innerHTML = `<span style="color:#ffcc00;">Проверяю подарки <b>kraken_cthulhu_fhtagn.png</b> на странице персонажа ${esc(st.displayNick)}...</span>`;
+                        try {
+                            const res = await fetchKrakenBanGiftsForNick(st.displayNick);
+                            if (!res.ok) {
+                                giftBox.innerHTML = `<span style="color:#ff8a80;">Ошибка: ${esc(res.error)}</span>`;
+                            } else {
+                                giftBox.innerHTML = `
+                                    <div><b>Подарки <code>kraken_cthulhu_fhtagn.png</code>:</b> всего <b>${res.count}</b> шт. · В текущей пятёрке: <b>${res.inCycle} / 5</b> (осталось до +24ч: <b>${res.toNextBlock}</b>)</div>
+                                    <div style="margin-top:4px; color:#9aa0a6;">Сработавших блоков по 24ч: <b style="color:#ffcc00;">${res.blocksCount}</b> (суммарно ${res.totalBlockedHours} ч.) · <a href="${esc(res.infoUrl)}" target="_blank" rel="noopener noreferrer" style="color:#64b5f6; text-decoration:none; font-weight:bold;">Открыть карточку</a></div>
+                                `;
+                            }
+                        } catch (err) {
+                            giftBox.innerHTML = `<span style="color:#ff8a80;">Не удалось загрузить страницу персонажа: ${esc(err.message)}</span>`;
+                        } finally {
+                            giftBtn.disabled = false;
                         }
                     };
                 }
