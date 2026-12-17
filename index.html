@@ -5065,7 +5065,7 @@
             if (!key) return '';
             const entry = banGiftCache.get(key);
             if (!entry || entry.count <= 0) return '';
-            const titleText = `!@#$%^&* ${entry.count}`;
+            const titleText = `😡  ${entry.count} шт`;
             return `<img class="krk-ban-gift-badge-icon" src="images/kraken_cthulhu_fhtagn.png" alt="${esc(titleText)}" title="${esc(titleText)}" onerror="this.style.display='none'">`;
         }
 
