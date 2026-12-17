@@ -1303,6 +1303,18 @@
             cursor: help;
             filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9));
         }
+        .krk-ban-gift-badge-icon {
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            margin-left: 5px;
+            vertical-align: middle;
+            flex-shrink: 0;
+            object-fit: contain;
+            pointer-events: auto;
+            cursor: help;
+            filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9));
+        }
         .krk-info-link {
             display: inline-flex;
             align-items: center;
@@ -3786,6 +3798,8 @@
 
             renderAchievements();
 
+            queueBanGiftCheck(summary.map(s => s.actor), () => { if (tab === 'sum' || tab === 'det') render(); });
+
             if (!rows.length) {
                 $('krk-output').innerHTML = '<div class="krk-empty">Совпадений пока нет.</div>';
                 return;
@@ -3816,7 +3830,7 @@
                             : '';
                         const holyBadge = getHolyTierIconHtml(s.actor, blessTotalsMap);
                         return `<tr class="${rowCls}">
-                            <td style="white-space:nowrap;">${orderBadge}<span style="display:inline-flex; align-items:center; gap:2px; white-space:nowrap;"><b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b>${getCharacterInfoLinkHtml(s.actor)}${holyBadge}</span></td>
+                            <td style="white-space:nowrap;">${orderBadge}<span style="display:inline-flex; align-items:center; gap:2px; white-space:nowrap;"><b class="${actorCls} krk-nick-copy" data-nick="${esc(s.actor)}" title="Кликни, чтобы скопировать [${esc(s.actor)}]">${esc(s.actor)}</b>${getCharacterInfoLinkHtml(s.actor)}${holyBadge}${getBanGiftBadgeHtml(s.actor)}</span></td>
                             <td>${s.count}</td>
                             <td>${[...s.cats].map(c => `<span class="krk-tag ${tagCls(c)}">${esc(c)}</span>`).join('')}</td>
                             <td>${esc([...s.actions].join(' | '))}</td>
@@ -3839,7 +3853,7 @@
                         return `<tr class="${rowCls}">
                             <td><a href="${esc(r.pageUrl)}" target="_blank">${esc(r.battleId)} (стр.${esc(r.pageNum)})</a></td>
                             <td>${esc(r.round)}</td>
-                            <td style="white-space:nowrap;">${orderBadge}<span style="display:inline-flex; align-items:center; gap:2px; white-space:nowrap;"><b class="${actorCls} krk-nick-copy" data-nick="${esc(r.actor)}" title="Кликни, чтобы скопировать [${esc(r.actor)}]">${esc(r.actor)}</b>${getCharacterInfoLinkHtml(r.actor)}${holyBadge}</span></td>
+                            <td style="white-space:nowrap;">${orderBadge}<span style="display:inline-flex; align-items:center; gap:2px; white-space:nowrap;"><b class="${actorCls} krk-nick-copy" data-nick="${esc(r.actor)}" title="Кликни, чтобы скопировать [${esc(r.actor)}]">${esc(r.actor)}</b>${getCharacterInfoLinkHtml(r.actor)}${holyBadge}${getBanGiftBadgeHtml(r.actor)}</span></td>
                             <td><span class="krk-tag ${tagCls(r.category)}">${esc(r.category)}</span> ${esc(r.action)}</td>
                             <td>${esc(r.target)}</td>
                         </tr>`;
@@ -5016,7 +5030,89 @@
             }
             const html = await fetchViaProxy(infoUrl);
             const stat = countKrakenBanGiftsFromInfoHtml(html);
+            saveBanGiftCountToCache(actorName, stat.count);
             return { ok: true, infoUrl, ...stat };
+        }
+
+        const BAN_GIFT_CACHE_KEY = 'kraken_ban_gift_counts_v1';
+        const BAN_GIFT_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 часов
+        const banGiftCache = new Map();
+        try {
+            const savedGifts = JSON.parse(localStorage.getItem(BAN_GIFT_CACHE_KEY) || '{}');
+            if (savedGifts && typeof savedGifts === 'object') {
+                for (const [k, v] of Object.entries(savedGifts)) {
+                    if (k && v && typeof v.count === 'number') {
+                        banGiftCache.set(String(k).toLowerCase(), {
+                            count: v.count,
+                            ts: Number(v.ts || 0)
+                        });
+                    }
+                }
+            }
+        } catch (e) {}
+
+        function saveBanGiftCountToCache(actorName, count) {
+            const key = clean(actorName || '').toLowerCase();
+            if (!key) return;
+            banGiftCache.set(key, { count: Math.max(0, Number(count) || 0), ts: Date.now() });
+            try {
+                localStorage.setItem(BAN_GIFT_CACHE_KEY, JSON.stringify(Object.fromEntries(banGiftCache)));
+            } catch (e) {}
+        }
+
+        function getBanGiftBadgeHtml(actorName) {
+            const key = clean(actorName || '').toLowerCase();
+            if (!key) return '';
+            const entry = banGiftCache.get(key);
+            if (!entry || entry.count <= 0) return '';
+            const titleText = `!@#$%^&* ${entry.count}`;
+            return `<img class="krk-ban-gift-badge-icon" src="images/kraken_cthulhu_fhtagn.png" alt="${esc(titleText)}" title="${esc(titleText)}" onerror="this.style.display='none'">`;
+        }
+
+        const banGiftInFlight = new Set();
+        const banGiftQueue = [];
+        let banGiftWorkersActive = 0;
+
+        function queueBanGiftCheck(actorNames, onDoneCallback) {
+            const now = Date.now();
+            let added = 0;
+            for (const rawName of (actorNames || [])) {
+                const nick = clean(rawName || '');
+                const key = nick.toLowerCase();
+                if (!nick || banGiftInFlight.has(key)) continue;
+                const cached = banGiftCache.get(key);
+                if (cached && (now - cached.ts) < BAN_GIFT_CACHE_TTL_MS) continue;
+                banGiftInFlight.add(key);
+                banGiftQueue.push({ nick, key, onDone: onDoneCallback });
+                added++;
+            }
+            if (added > 0) runBanGiftWorkers();
+        }
+
+        function runBanGiftWorkers() {
+            const MAX_WORKERS = 3;
+            while (banGiftWorkersActive < MAX_WORKERS && banGiftQueue.length > 0) {
+                banGiftWorkersActive++;
+                (async () => {
+                    while (banGiftQueue.length > 0) {
+                        const job = banGiftQueue.shift();
+                        try {
+                            const res = await fetchKrakenBanGiftsForNick(job.nick);
+                            if (res && res.ok) {
+                                saveBanGiftCountToCache(job.nick, res.count);
+                                if (res.count > 0 && typeof job.onDone === 'function') {
+                                    job.onDone();
+                                }
+                            }
+                        } catch (e) {
+                            // ignore single player fetch errors
+                        } finally {
+                            banGiftInFlight.delete(job.key);
+                        }
+                    }
+                    banGiftWorkersActive--;
+                })();
+            }
         }
 
         function computeNickStatsAcrossEvents(nickQuery, eventsList) {
@@ -5329,7 +5425,7 @@
                                     <div class="krk-holy-content">
                                         <div class="krk-holy-nick-row">
                                             ${place > 3 ? `<span class="krk-holy-place-pill">#${place}</span>` : ''}
-                                            <div class="krk-holy-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span>${getCharacterInfoLinkHtml(item.actor)}</div>
+                                            <div class="krk-holy-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span>${getCharacterInfoLinkHtml(item.actor)}${getBanGiftBadgeHtml(item.actor)}</div>
                                         </div>
                                         <div class="krk-holy-count">Благословений: <b>${item.blessingsCount}</b> <span style="color:#cfd4da; font-size:0.88em;">(в ${item.eventsCount} ив.)</span></div>
                                         <div class="krk-holy-events">Ивенты: ${eventsPreview}</div>
@@ -5359,6 +5455,7 @@
             if (tab === 'daily') {
                 const todayDateStr = getTodayServerDateStr();
                 const dailyViolators = computeDailyViolators(getEventsWithCurrentLive(), todayDateStr);
+                queueBanGiftCheck(dailyViolators.map(i => i.actor), () => { if (tab === 'daily') renderAddonPanel(); });
                 if (!dailyViolators.length) {
                     panel.innerHTML = `
                         <div class="krk-addon-head">
@@ -5401,7 +5498,7 @@
                             return `
                                 <div class="krk-daily-viol-card">
                                     <div class="krk-daily-viol-main">
-                                        <div class="krk-daily-viol-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span>${getCharacterInfoLinkHtml(item.actor)}</div>
+                                        <div class="krk-daily-viol-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span>${getCharacterInfoLinkHtml(item.actor)}${getBanGiftBadgeHtml(item.actor)}</div>
                                         <div class="krk-daily-viol-stat">Запорото ивентов за сутки: <b>${item.spoiledCountToday}</b> <span style="color:#9aa0a6; font-size:11.5px;">(нарушений: ${item.totalViolationsToday})</span></div>
                                         <div class="krk-daily-viol-events">Испорченные за день: ${spoiledEventsStr}</div>
                                     </div>
@@ -5672,6 +5769,7 @@
                 }
             } else {
                 const board = computeHallOfShame(savedEventsCache);
+                queueBanGiftCheck(board.map(i => i.actor), () => { if (tab === 'shame') renderAddonPanel(); });
                 if (!board.length) {
                     panel.innerHTML = `
                         <div class="krk-empty">Пока ни у кого нет 3+ испорченных ивентов за последние 30 дней.</div>
@@ -5719,7 +5817,7 @@
                                         <div class="krk-shame-main">
                                             <div class="krk-shame-nick-row">
                                                 ${place > 3 ? `<span class="krk-shame-place-pill">#${place}</span>` : ''}
-                                                <div class="krk-shame-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span>${getCharacterInfoLinkHtml(item.actor)}</div>
+                                                <div class="krk-shame-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span>${getCharacterInfoLinkHtml(item.actor)}${getBanGiftBadgeHtml(item.actor)}</div>
                                             </div>
                                             <div class="krk-shame-count">Испорчено ивентов: <b>${item.spoiledCount}</b> (за 30 дн.)</div>
                                             <div class="krk-shame-events" title="Ивенты: ${eventsText}">Ивенты: ${eventsText}</div>
