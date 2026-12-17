@@ -5201,7 +5201,7 @@
                             return `
                                 <div class="krk-daily-viol-card">
                                     <div class="krk-daily-viol-main">
-                                        <div class="krk-daily-viol-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span></div>
+                                        <div class="krk-daily-viol-nick"><span class="krk-nick-copy" data-nick="${esc(item.actor)}" title="Кликни, чтобы скопировать [${esc(item.actor)}]">${esc(item.actor)}</span>${getCharacterInfoLinkHtml(item.actor)}</div>
                                         <div class="krk-daily-viol-stat">Запорото ивентов за сутки: <b>${item.spoiledCountToday}</b> <span style="color:#9aa0a6; font-size:11.5px;">(нарушений: ${item.totalViolationsToday})</span></div>
                                         <div class="krk-daily-viol-events">Испорченные за день: ${spoiledEventsStr}</div>
                                     </div>
