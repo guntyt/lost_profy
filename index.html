@@ -4226,6 +4226,9 @@
 
                 const evId = String(ev.eventId ?? '');
                 if (!evId) continue;
+                if (Number(evId) === 3 && (!ev.url || !/event_kraken\.php\?[^#]*\bid=3(?:&|$)/i.test(String(ev.url)))) {
+                    continue;
+                }
 
                 const participants = new Set();
                 if (Array.isArray(ev.actorStats)) {
@@ -4416,6 +4419,11 @@
                 if (Array.isArray(data.events)) {
                     for (const ev of data.events) {
                         if (ev && ev.eventId !== undefined) {
+                            const evIdNum = Number(ev.eventId);
+                            const evUrlStr = String(ev.url || '');
+                            if (evIdNum === 3 && (!evUrlStr || !/event_kraken\.php\?[^#]*\bid=3(?:&|$)/i.test(evUrlStr))) {
+                                continue;
+                            }
                             upsertLocalEvent({
                                 eventId: Number(ev.eventId),
                                 url: ev.url || `https://www.ereality.ru/event_kraken.php?id=${ev.eventId}`,
@@ -5574,6 +5582,11 @@
         }
 
         fetchSavedEventsFromD1().then(() => {
+            savedEventsCache = savedEventsCache.filter(ev => {
+                const idNum = Number(ev?.eventId);
+                return !(idNum === 3 && (!ev?.url || !/event_kraken\.php\?[^#]*\bid=3(?:&|$)/i.test(String(ev.url))));
+            });
+            try { localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(savedEventsCache)); } catch (e) {}
             if (tab === 'holy' || tab === 'daily' || tab === 'hist' || tab === 'shame' || tab === 'nick') {
                 renderAddonPanel();
             } else if (rawResults.length > 0) {
