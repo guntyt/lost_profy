@@ -4129,7 +4129,16 @@
         let savedEventsCache = [];
         try {
             const parsedLocal = JSON.parse(localStorage.getItem(LOCAL_EVENTS_KEY) || '[]');
-            if (Array.isArray(parsedLocal)) savedEventsCache = parsedLocal;
+            if (Array.isArray(parsedLocal)) {
+                savedEventsCache = parsedLocal.filter(ev => {
+                    const idNum = Number(ev?.eventId);
+                    if (idNum === 3 && (!ev?.url || !/event_kraken\.php\?[^#]*\bid=3(?:&|$)/i.test(String(ev.url)))) {
+                        return false;
+                    }
+                    return true;
+                });
+                localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(savedEventsCache));
+            }
         } catch (e) {}
 
         function parseKrakenDateToTs(str) {
@@ -4253,10 +4262,17 @@
         }
 
         function extractEventId(raw) {
-            const m = String(raw || '').match(/event_kraken\.php\?[^#]*\bid=(\d+)/i) ||
-                      String(raw || '').match(/[?&]id=(\d+)/i) ||
-                      String(raw || '').match(/^(\d{1,6})$/);
-            return m ? m[1] : '';
+            const str = String(raw || '').trim();
+            if (!str) return '';
+            const mExplicit = str.match(/event_kraken\.php\?[^#]*\bid=(\d+)/i) ||
+                              str.match(/[?&]id=(\d+)/i);
+            if (mExplicit) return mExplicit[1];
+            // Only treat a bare number as an eventId when it's not a battle log URL/ID (8+ digits)
+            if (/^https?:\/\//i.test(str) || /\/log\b/i.test(str) || /\bid\d{6,}/i.test(str)) {
+                return '';
+            }
+            const mBare = str.match(/^(\d{1,7})$/);
+            return mBare ? mBare[1] : '';
         }
 
         function upsertLocalEvent(record) {
