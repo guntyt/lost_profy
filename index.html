@@ -4711,6 +4711,24 @@
             return '';
         }
 
+        function extractIdFromErHelpHtml(htmlText, nick) {
+            if (!htmlText) return '';
+            const safeNick = String(nick || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            // 1. Exact nick match like: Razboynic (279279)
+            if (safeNick) {
+                const reExact = new RegExp(safeNick + '\\s*\\((\\d{3,10})\\)', 'i');
+                const mExact = htmlText.match(reExact);
+                if (mExact) return mExact[1];
+            }
+            // 2. General pattern after "имел/имела ники (ID):"
+            const blockMatch = htmlText.match(/имел\/имела\s+ники\s*\(ID\)\s*:([\s\S]{0,600}?)(?:<\/p>|<\/div>|Игрок с ником|$)/i);
+            if (blockMatch) {
+                const ids = [...blockMatch[1].matchAll(/\((\d{3,10})\)/g)].map(m => m[1]);
+                if (ids.length) return ids[ids.length - 1];
+            }
+            return '';
+        }
+
         async function resolveCharacterInfoUrl(actorName) {
             const nick = clean(actorName || '');
             const key = nick.toLowerCase();
@@ -4719,17 +4737,17 @@
                 return `https://www.ereality.ru/info${charInfoIdCache.get(key)}`;
             }
             try {
-                const searchUrl = `https://www.ereality.ru/info?echar=${encodeURIComponent(nick)}`;
-                const html = await fetchViaProxy(searchUrl);
-                const foundId = extractCharacterIdFromInfoHtml(html, nick);
+                const erHelpUrl = `https://er-help.ru/index.php/informatsiya/108-niknejm-kem-byl-etot-igrok?sel=1&whois=${encodeURIComponent(nick)}&vibor=0`;
+                const html = await fetchViaProxy(erHelpUrl);
+                const foundId = extractIdFromErHelpHtml(html, nick);
                 if (foundId) {
                     saveCharInfoIdToCache(nick, foundId);
                     return `https://www.ereality.ru/info${foundId}`;
                 }
             } catch (e) {
-                // fallback below
+                // ignore proxy error and fallback below
             }
-            return `https://er-help.ru/index.php/informatsiya/108-niknejm-kem-byl-etot-igrok?sel=1&whois=${encodeURIComponent(nick)}&vibor=0`;
+            return `https://www.ereality.ru/info`;
         }
 
         function getCharacterInfoUrl(actorName) {
@@ -4737,8 +4755,7 @@
             if (key && charInfoIdCache.has(key)) {
                 return `https://www.ereality.ru/info${charInfoIdCache.get(key)}`;
             }
-            const nick = clean(actorName || '');
-            return nick ? `https://er-help.ru/index.php/informatsiya/108-niknejm-kem-byl-etot-igrok?sel=1&whois=${encodeURIComponent(nick)}&vibor=0` : 'https://www.ereality.ru/';
+            return '#';
         }
 
         function getCharacterInfoLinkHtml(actorName) {
