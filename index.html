@@ -3374,13 +3374,17 @@
             // Собираем всех игроков боя из <player> (даже если они не кастовали приёмы/благословения)
             for (const pl of root.querySelectorAll('player')) {
                 const pName = pl.getAttribute('name') || pl.getAttribute('nick') || pl.getAttribute('login') || pl.getAttribute('title') || pl.textContent || '';
-                const pid = pl.getAttribute('id') || pName;
+                const rawPid = pl.getAttribute('id') || '';
+                const pid = rawPid || pName;
                 const team = pl.getAttribute('t') || pl.getAttribute('team') || '';
                 if (pid && team !== '2') {
                     battleMetrics.playerIds.add(pid);
                 }
                 if (team !== '2' && pName) {
                     recordActorInBattle(pName);
+                    if (/^\d+$/.test(rawPid)) {
+                        saveCharInfoIdToCache(parseName(pName), rawPid);
+                    }
                 }
             }
 
@@ -4052,9 +4056,9 @@
                 } else {
                     window.open(resolvedUrl, '_blank', 'noopener,noreferrer');
                 }
-                $('krk-status').textContent = resolvedUrl.includes('/info') && !resolvedUrl.endsWith('/info')
+                $('krk-status').textContent = /ereality\.ru\/info\d+/.test(resolvedUrl)
                     ? `Открыто инфо персонажа ${infoNick}: ${resolvedUrl}`
-                    : `Открыто инфо (ID для ${infoNick} не найден автоматически)`;
+                    : `ID для ${infoNick} не найден в кэше — открыт поиск по нику`;
                 return;
             }
             const nickEl = e.target.closest('.krk-nick-copy');
@@ -4710,7 +4714,7 @@
         async function resolveCharacterInfoUrl(actorName) {
             const nick = clean(actorName || '');
             const key = nick.toLowerCase();
-            if (!nick) return 'https://www.ereality.ru/info';
+            if (!nick) return 'https://www.ereality.ru/';
             if (charInfoIdCache.has(key)) {
                 return `https://www.ereality.ru/info${charInfoIdCache.get(key)}`;
             }
@@ -4725,7 +4729,7 @@
             } catch (e) {
                 // fallback below
             }
-            return 'https://www.ereality.ru/info';
+            return `https://er-help.ru/index.php/informatsiya/108-niknejm-kem-byl-etot-igrok?sel=1&whois=${encodeURIComponent(nick)}&vibor=0`;
         }
 
         function getCharacterInfoUrl(actorName) {
@@ -4733,7 +4737,8 @@
             if (key && charInfoIdCache.has(key)) {
                 return `https://www.ereality.ru/info${charInfoIdCache.get(key)}`;
             }
-            return 'https://www.ereality.ru/info';
+            const nick = clean(actorName || '');
+            return nick ? `https://er-help.ru/index.php/informatsiya/108-niknejm-kem-byl-etot-igrok?sel=1&whois=${encodeURIComponent(nick)}&vibor=0` : 'https://www.ereality.ru/';
         }
 
         function getCharacterInfoLinkHtml(actorName) {
