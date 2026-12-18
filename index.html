@@ -3185,7 +3185,7 @@
 
         const classify = (iconCls, text, isArrow = false) => {
             if (/успешно благословил|благословил/i.test(text)) return 'Благословение';
-            if (/призыв|призв/i.test(text)) return 'Призыв';
+            if (/призыв|призв|изгнан[иеяю]|изгнать\s+бот/i.test(text)) return 'Призыв';
             if (isPotionAction(iconCls, text)) {
                 return 'Зелье / Хил';
             }
