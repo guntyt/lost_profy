@@ -3184,6 +3184,7 @@
             /исцел|лечен|хил|воскреш/i.test(text);
 
         const classify = (iconCls, text, isArrow = false) => {
+            if (/магический\s+циклон|маг\s+циклон/i.test(text)) return 'Свиток (урон)';
             if (/успешно благословил|благословил/i.test(text)) return 'Благословение';
             if (/призыв|призв|изгнан[иеяю]|изгнать\s+бот/i.test(text)) return 'Призыв';
             if (isPotionAction(iconCls, text)) {
