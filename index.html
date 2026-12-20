@@ -3268,7 +3268,8 @@
             }
 
             const arrivalCond = info.find(i => i.label === 'Условия прихода')?.value || '';
-            const allowPets = /дары моря/i.test(arrivalCond) || /дары моря/i.test(doc.body?.textContent || '');
+            const normText = (doc.body?.textContent || '').replace(/\s+/g, ' ');
+            const allowPets = /дары\s*моря/i.test(arrivalCond) || /дары\s*моря/i.test(normText) || /дары\s*моря/i.test(htmlText) || /использовать\s+питомцев/i.test(normText);
             return { battleIds: [...map.keys()], krakenInfo: info, achIcons, topActors, allowPets };
         }
 
@@ -3549,9 +3550,11 @@
 
                 if (skipTags.has(tag)) continue;
 
-                // Питомцы в XML пишутся как <use name="<Имя пета>" ... hiddenParams="1" ... />
-                // Игнорируем их только когда на странице события активно условие «Дары моря»
-                const isPetUse = (tag === 'use' && el.getAttribute('hiddenParams') === '1');
+                const attrBlob = [...el.attributes].map(a => `${a.name}=${a.value}`).join(' ');
+                const rawItemName = clean(el.getAttribute('name') || el.getAttribute('title') || el.getAttribute('text') || '');
+                const isPetLikeName = /^(?:котёнок|котенок|хрюндель|пёсдюк|песдюк|щенок|йося|сёма|сема|поросёнок|поросенок|дракончик|волчара|медвежонок|сова|ворон|лис|лисёнок|лисенок|хомяк|крыса|ёжик|ежик|гоблин|скелет|дух|элементаль|питомец|пет)(?:\s|$|,)/i.test(rawItemName);
+                const isPetUse = (tag === 'use' && el.getAttribute('hiddenParams') === '1') ||
+                                 (isPetLikeName && /damage(?:Phys|Magic)ResultSelf/i.test(attrBlob));
                 if (isPetUse && battleMetrics.allowPets) continue;
 
                 const itemName = clean(el.getAttribute('name') || el.getAttribute('title') || el.getAttribute('text') || '');
@@ -3655,8 +3658,11 @@
 
         function addItems(items) {
             for (const it of items) {
-                if (/циклон/i.test(String(it.action || ''))) {
+                const actStr = String(it.action || '');
+                if (/циклон/i.test(actStr)) {
                     it.category = 'Свиток';
+                } else if (battleMetrics.allowPets && /damage(?:Phys|Magic)ResultSelf/i.test(actStr)) {
+                    it.category = 'Призыв';
                 }
                 const key = `${it.battleId}|${it.round}|${it.actor}|${it.action}|${it.target}`;
                 if (!seenKeys.has(key)) {
@@ -4530,6 +4536,7 @@
                 battleIds: [...allBattleIdsSet],
                 violationsCount: allRecords.length,
                 violators: [...violByActor.entries()].map(([actor, count]) => ({ actor, count })),
+                allowPets: Boolean(battleMetrics.allowPets),
                 combatActors: [...actorStatsMap.values()].filter(s => s.inBattle).map(s => s.actor),
                 actorStats: [...actorStatsMap.values()],
                 records: allRecords
