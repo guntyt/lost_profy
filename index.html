@@ -3184,7 +3184,7 @@
             /исцел|лечен|хил|воскреш/i.test(text);
 
         const classify = (iconCls, text, isArrow = false) => {
-            if (/циклон/i.test(text)) return 'Свиток (урон)';
+            if (/циклон/i.test(text)) return 'Свиток';
             if (/успешно благословил|благословил/i.test(text)) return 'Благословение';
             if (/призыв|призв|изгнан[иеяю]|изгнать\s+бот/i.test(text)) return 'Призыв';
             if (isPotionAction(iconCls, text)) {
@@ -3656,7 +3656,7 @@
         function addItems(items) {
             for (const it of items) {
                 if (/циклон/i.test(String(it.action || ''))) {
-                    it.category = 'Свиток (урон)';
+                    it.category = 'Свиток';
                 }
                 const key = `${it.battleId}|${it.round}|${it.actor}|${it.action}|${it.target}`;
                 if (!seenKeys.has(key)) {
