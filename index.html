@@ -4746,22 +4746,35 @@
             return list;
         }
 
-        function computeHolyRating(eventsList) {
-            const byActor = new Map();
+        const HOLY_TOTALS_KEY = 'kraken_holy_totals_v1';
+        let holyTotalsStore = { events: {} };
+        try {
+            const parsedHoly = JSON.parse(localStorage.getItem(HOLY_TOTALS_KEY) || '{}');
+            if (parsedHoly && typeof parsedHoly === 'object' && parsedHoly.events && typeof parsedHoly.events === 'object') {
+                holyTotalsStore = parsedHoly;
+            }
+        } catch (e) {}
 
+        function saveHolyTotalsStore() {
+            try {
+                localStorage.setItem(HOLY_TOTALS_KEY, JSON.stringify(holyTotalsStore));
+            } catch (e) {}
+        }
+
+        function syncHolyTotalsFromEvents(eventsList) {
+            let changed = false;
             for (const ev of (eventsList || [])) {
                 if (isBlockedCorruptedEvent(ev)) continue;
-                const evId = String(ev.eventId ?? '');
+                const evId = String(ev?.eventId ?? '');
                 if (!evId) continue;
 
-                const eventBlessByActor = new Map();
-
+                const eventBlessMap = {};
                 if (Array.isArray(ev.actorStats) && ev.actorStats.length) {
                     for (const st of ev.actorStats) {
                         const name = clean(st?.actor || '');
                         const bCnt = Number(st?.blessings || 0);
                         if (name && bCnt > 0) {
-                            eventBlessByActor.set(name.toLowerCase(), { actor: name, count: bCnt });
+                            eventBlessMap[name.toLowerCase()] = { actor: name, count: bCnt };
                         }
                     }
                 } else if (Array.isArray(ev.records)) {
@@ -4769,16 +4782,38 @@
                         if (!rec || !isBless(rec.category)) continue;
                         const name = clean(rec.actor || '');
                         if (!name) continue;
-                        const key = name.toLowerCase();
-                        const prev = eventBlessByActor.get(key);
-                        eventBlessByActor.set(key, {
-                            actor: prev?.actor || name,
-                            count: (prev?.count || 0) + 1
-                        });
+                        const k = name.toLowerCase();
+                        if (!eventBlessMap[k]) eventBlessMap[k] = { actor: name, count: 0 };
+                        eventBlessMap[k].count++;
                     }
                 }
 
-                for (const [key, info] of eventBlessByActor.entries()) {
+                if (Object.keys(eventBlessMap).length > 0) {
+                    if (!holyTotalsStore.events[evId]) {
+                        holyTotalsStore.events[evId] = eventBlessMap;
+                        changed = true;
+                    } else {
+                        for (const [k, info] of Object.entries(eventBlessMap)) {
+                            const prev = holyTotalsStore.events[evId][k];
+                            if (!prev || info.count > Number(prev.count || 0)) {
+                                holyTotalsStore.events[evId][k] = info;
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if (changed) saveHolyTotalsStore();
+        }
+
+        function computeHolyRating(eventsList) {
+            syncHolyTotalsFromEvents(eventsList);
+            const byActor = new Map();
+
+            for (const [evId, actorsObj] of Object.entries(holyTotalsStore.events || {})) {
+                if (!actorsObj || typeof actorsObj !== 'object') continue;
+                for (const [key, info] of Object.entries(actorsObj)) {
+                    if (!info || !info.actor || !info.count) continue;
                     if (!byActor.has(key)) {
                         byActor.set(key, {
                             actor: info.actor,
@@ -4788,8 +4823,8 @@
                     }
                     const entry = byActor.get(key);
                     if (!entry.eventsMap.has(evId)) {
-                        entry.eventsMap.set(evId, info.count);
-                        entry.blessingsCount += info.count;
+                        entry.eventsMap.set(evId, Number(info.count));
+                        entry.blessingsCount += Number(info.count);
                     }
                 }
             }
@@ -4817,34 +4852,14 @@
         }
 
         function buildTotalBlessingsMap(eventsList) {
+            syncHolyTotalsFromEvents(eventsList);
             const byActor = new Map();
 
-            for (const ev of (eventsList || [])) {
-                if (isBlockedCorruptedEvent(ev)) continue;
-                const evId = String(ev.eventId ?? '');
-                if (!evId) continue;
-
-                const eventBlessByActor = new Map();
-
-                if (Array.isArray(ev.actorStats) && ev.actorStats.length) {
-                    for (const st of ev.actorStats) {
-                        const name = clean(st?.actor || '');
-                        const bCnt = Number(st?.blessings || 0);
-                        if (name && bCnt > 0) {
-                            eventBlessByActor.set(name.toLowerCase(), bCnt);
-                        }
-                    }
-                } else if (Array.isArray(ev.records)) {
-                    for (const rec of ev.records) {
-                        if (!rec || !isBless(rec.category)) continue;
-                        const name = clean(rec.actor || '');
-                        if (!name) continue;
-                        const key = name.toLowerCase();
-                        eventBlessByActor.set(key, (eventBlessByActor.get(key) || 0) + 1);
-                    }
-                }
-
-                for (const [key, cnt] of eventBlessByActor.entries()) {
+            for (const [evId, actorsObj] of Object.entries(holyTotalsStore.events || {})) {
+                if (!actorsObj || typeof actorsObj !== 'object') continue;
+                for (const [key, info] of Object.entries(actorsObj)) {
+                    const cnt = Number(info?.count || 0);
+                    if (cnt <= 0) continue;
                     if (!byActor.has(key)) {
                         byActor.set(key, { total: 0, events: new Set() });
                     }
