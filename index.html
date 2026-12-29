@@ -3175,7 +3175,11 @@
         let showViolOrder = false;
         let debugSaved = false;
 
-        const isMagicArrow = (name) => /^(?:каменная|воздушная|огненная|ледяная|водная|земляная|молниеносная)?\s*стрела(?:\s*\[\d+\])?$/i.test(clean(name));
+        const isMagicArrow = (name) => {
+            const s = clean(name);
+            if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)/i.test(s)) return false;
+            return /^(?:каменная|воздушная|огненная|ледяная|водная|земляная|молниеносная)?\s*стрела(?:\s*\[\d+\])?$/i.test(s);
+        };
 
         const isPotionAction = (iconCls, text) =>
             /(?:^|[^а-яёa-z0-9_])(?:зель[еяюи]|эликсир|микстур|бальзам)/i.test(text) ||
@@ -3184,6 +3188,7 @@
             /исцел|лечен|хил|воскреш/i.test(text);
 
         const classify = (iconCls, text, isArrow = false) => {
+            if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)/i.test(text)) return 'Свиток (урон)';
             if (/циклон/i.test(text)) return 'Свиток';
             if (/успешно благословил|благословил/i.test(text)) return 'Благословение';
             if (/призыв|призв|изгнан[иеяю]|изгнать\s+бот/i.test(text)) return 'Призыв';
@@ -3659,7 +3664,9 @@
         function addItems(items) {
             for (const it of items) {
                 const actStr = String(it.action || '');
-                if (/циклон/i.test(actStr)) {
+                if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)/i.test(actStr)) {
+                    it.category = 'Свиток (урон)';
+                } else if (/циклон/i.test(actStr)) {
                     it.category = 'Свиток';
                 } else if (battleMetrics.allowPets && /damage(?:Phys|Magic)ResultSelf/i.test(actStr)) {
                     it.category = 'Призыв';
