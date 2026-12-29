@@ -3188,7 +3188,7 @@
             /исцел|лечен|хил|воскреш/i.test(text);
 
         const classify = (iconCls, text, isArrow = false) => {
-            if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|icon_spell_58/i.test(text)) return 'Свиток';
+            if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|(?:icon_)?spell_58\b|(?:^|[\s_:=])58(?:$|[\s_:,;])/i.test(text)) return 'Свиток';
             if (/циклон/i.test(text)) return 'Свиток';
             if (/успешно благословил|благословил/i.test(text)) return 'Благословение';
             if (/призыв|призв|изгнан[иеяю]|изгнать\s+бот/i.test(text)) return 'Призыв';
@@ -3553,10 +3553,12 @@
                     continue;
                 }
 
+                const rawAllAttrs = [...el.attributes].map(a => `${a.name}=${a.value}`).join(' ');
+                const rawAllText = clean(el.getAttribute('name') || el.getAttribute('title') || el.getAttribute('text') || '');
+                const hasSpell58Hint = /(?:icon_)?spell_58\b|(?:^|[\s_:=])58(?:$|[\s_:,;])/i.test(rawAllAttrs + ' ' + rawAllText);
+
                 if (skipTags.has(tag)) {
-                    const rawSkipName = clean(el.getAttribute('name') || el.getAttribute('title') || el.getAttribute('text') || '');
-                    const rawSkipAttr = [...el.attributes].map(a => `${a.name}=${a.value}`).join(' ');
-                    if (!/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|brutal/i.test(rawSkipName + ' ' + rawSkipAttr)) {
+                    if (!/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|brutal/i.test(rawAllText + ' ' + rawAllAttrs) && !hasSpell58Hint) {
                         continue;
                     }
                 }
@@ -3568,9 +3570,9 @@
                                  (isPetLikeName && /damage(?:Phys|Magic)ResultSelf/i.test(attrBlob));
                 if (isPetUse && battleMetrics.allowPets) continue;
 
-                const rawBrutalHint = `${el.getAttribute('img') || ''} ${el.getAttribute('icon') || ''} ${el.getAttribute('src') || ''} ${el.getAttribute('class') || ''} ${el.getAttribute('type') || ''}`;
+                const rawBrutalHint = `${el.getAttribute('img') || ''} ${el.getAttribute('icon') || ''} ${el.getAttribute('src') || ''} ${el.getAttribute('class') || ''} ${el.getAttribute('type') || ''} ${rawAllAttrs}`;
                 let itemName = clean(el.getAttribute('name') || el.getAttribute('title') || el.getAttribute('text') || '');
-                if (/icon_spell_58/i.test(rawBrutalHint) && !itemName) {
+                if ((/icon_spell_58|spell_58/i.test(rawBrutalHint) || hasSpell58Hint) && !itemName) {
                     itemName = 'Брутальная песчинка';
                 }
                 if (!itemName && /brutal/i.test(rawBrutalHint)) {
@@ -3680,9 +3682,9 @@
         function addItems(items) {
             for (const it of items) {
                 const actStr = String(it.action || '');
-                if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|icon_spell_58/i.test(actStr)) {
+                if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|(?:icon_)?spell_58\b|(?:^|[\s_:=])58(?:$|[\s_:,;])/i.test(actStr)) {
                     it.category = 'Свиток';
-                    if (/^icon_spell_58$/i.test(actStr.trim())) {
+                    if (/^(?:icon_)?spell_58$|^58$/i.test(actStr.trim())) {
                         it.action = 'Брутальная песчинка';
                     }
                 } else if (/циклон/i.test(actStr)) {
