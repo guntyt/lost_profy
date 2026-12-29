@@ -3177,7 +3177,7 @@
 
         const isMagicArrow = (name) => {
             const s = clean(name);
-            if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)/i.test(s)) return false;
+            if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|icon_spell_58/i.test(s)) return false;
             return /^(?:каменная|воздушная|огненная|ледяная|водная|земляная|молниеносная)?\s*стрела(?:\s*\[\d+\])?$/i.test(s);
         };
 
@@ -3188,7 +3188,7 @@
             /исцел|лечен|хил|воскреш/i.test(text);
 
         const classify = (iconCls, text, isArrow = false) => {
-            if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)/i.test(text)) return 'Свиток';
+            if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|icon_spell_58/i.test(text)) return 'Свиток';
             if (/циклон/i.test(text)) return 'Свиток';
             if (/успешно благословил|благословил/i.test(text)) return 'Благословение';
             if (/призыв|призв|изгнан[иеяю]|изгнать\s+бот/i.test(text)) return 'Призыв';
@@ -3570,6 +3570,9 @@
 
                 const rawBrutalHint = `${el.getAttribute('img') || ''} ${el.getAttribute('icon') || ''} ${el.getAttribute('src') || ''} ${el.getAttribute('class') || ''} ${el.getAttribute('type') || ''}`;
                 let itemName = clean(el.getAttribute('name') || el.getAttribute('title') || el.getAttribute('text') || '');
+                if (/icon_spell_58/i.test(rawBrutalHint) && !itemName) {
+                    itemName = 'Брутальная песчинка';
+                }
                 if (!itemName && /brutal/i.test(rawBrutalHint)) {
                     if (/snow|ice|frost/i.test(rawBrutalHint)) itemName = 'Брутальная снежинка';
                     else if (/wind|air/i.test(rawBrutalHint)) itemName = 'Брутальный ветерок';
@@ -3677,8 +3680,11 @@
         function addItems(items) {
             for (const it of items) {
                 const actStr = String(it.action || '');
-                if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)/i.test(actStr)) {
+                if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|icon_spell_58/i.test(actStr)) {
                     it.category = 'Свиток';
+                    if (/^icon_spell_58$/i.test(actStr.trim())) {
+                        it.action = 'Брутальная песчинка';
+                    }
                 } else if (/циклон/i.test(actStr)) {
                     it.category = 'Свиток';
                 } else if (battleMetrics.allowPets && /damage(?:Phys|Magic)ResultSelf/i.test(actStr)) {
