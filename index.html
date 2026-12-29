@@ -3096,7 +3096,7 @@
                 legacyIcon: '5min.png',
                 name: 'Морские скорострелы',
                 condition: 'Одолеть Кракена меньше чем за 5 минут',
-                bonus: '+50%'
+                bonus: '+200%'
             },
             {
                 id: 'nodead',
@@ -3112,7 +3112,7 @@
                 legacyIcon: '100blago.png',
                 name: 'Святые угодники',
                 condition: 'Получить на всех участников не менее 100 благословений за сражение',
-                bonus: '+100%'
+                bonus: '+300%'
             },
             {
                 id: '400',
@@ -3120,7 +3120,7 @@
                 legacyIcon: '400.png',
                 name: 'С миру по нитке',
                 condition: 'Собрать в одном сражении больше 400 участников',
-                bonus: '+100%'
+                bonus: '+500%'
             },
             {
                 id: '30',
@@ -3128,7 +3128,7 @@
                 legacyIcon: '30.png',
                 name: 'Один в поле',
                 condition: 'Одолеть Кракена составом меньше 30 участников',
-                bonus: '+30%'
+                bonus: '+200%'
             },
             {
                 id: 'blind',
@@ -3136,7 +3136,7 @@
                 legacyIcon: 'blind.png',
                 name: 'Слепота',
                 condition: 'Провести все сражение без свитков',
-                bonus: '+300%'
+                bonus: '+50%'
             },
             {
                 id: 'amnesy',
@@ -3144,7 +3144,7 @@
                 legacyIcon: 'amnesy.png',
                 name: 'Амнезия',
                 condition: 'Провести все сражение без приемов. Магические стрелы использовать можно',
-                bonus: '+500%'
+                bonus: '+100%'
             }
         ];
 
@@ -4138,7 +4138,7 @@
         $('krk-copy-viol-plus-btn').onclick = async () => {
             const violNicks = getViolatorsList(getFiltered());
             if (!violNicks.length) return;
-            const warningText = 'Не портите Крякена. Не используйте свитки и приемы (+800% к награде) - подробно тут https://order.ereality.ru/articles.php?article_id=538';
+            const warningText = 'Не портите Крякена. Не используйте свитки и приемы (+150% к награде) - подробно тут https://order.ereality.ru/articles.php?article_id=538';
             const formatted = `${violNicks.map(n => `[${n}]`).join(' ')} ${warningText}`;
             await copyToClipboard(formatted);
             $('krk-status').textContent = `Скопировано нарушителей с текстом (${violNicks.length}): ${formatted}`;
