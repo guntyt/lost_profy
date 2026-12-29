@@ -3188,7 +3188,7 @@
             /исцел|лечен|хил|воскреш/i.test(text);
 
         const classify = (iconCls, text, isArrow = false) => {
-            if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|(?:icon_)?spell_58\b|(?:^|[\s_:=])58(?:$|[\s_:,;])/i.test(text)) return 'Свиток';
+            if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|(?:icon_)?spell_58\b/i.test(text)) return 'Свиток';
             if (/циклон/i.test(text)) return 'Свиток';
             if (/успешно благословил|благословил/i.test(text)) return 'Благословение';
             if (/призыв|призв|изгнан[иеяю]|изгнать\s+бот/i.test(text)) return 'Призыв';
@@ -3555,7 +3555,7 @@
 
                 const rawAllAttrs = [...el.attributes].map(a => `${a.name}=${a.value}`).join(' ');
                 const rawAllText = clean(el.getAttribute('name') || el.getAttribute('title') || el.getAttribute('text') || '');
-                const hasSpell58Hint = /(?:icon_)?spell_58\b|(?:^|[\s_:=])58(?:$|[\s_:,;])/i.test(rawAllAttrs + ' ' + rawAllText);
+                const hasSpell58Hint = tag === 'spell' && el.getAttribute('img') === '58';
 
                 if (skipTags.has(tag)) {
                     if (!/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|brutal/i.test(rawAllText + ' ' + rawAllAttrs) && !hasSpell58Hint) {
@@ -3582,7 +3582,8 @@
                     else if (/sand|earth|stone/i.test(rawBrutalHint)) itemName = 'Брутальная песчинка';
                 }
                 const iconHint = `${tag} ${el.getAttribute('img') || ''} ${el.getAttribute('class') || ''}`;
-                const isArrow = (tag === 'spell' && el.getAttribute('type') === '0') || isMagicArrow(itemName);
+                const isBrutal = tag === 'spell' && /^брутальн/i.test(itemName);
+                const isArrow = !isBrutal && ((tag === 'spell' && el.getAttribute('type') === '0') || isMagicArrow(itemName));
 
                 // Базовые магические стрелы (type="0") — не считаются нарушением и приёмом
                 if (isArrow) continue;
@@ -3682,7 +3683,7 @@
         function addItems(items) {
             for (const it of items) {
                 const actStr = String(it.action || '');
-                if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|(?:icon_)?spell_58\b|(?:^|[\s_:=])58(?:$|[\s_:,;])/i.test(actStr)) {
+                if (/брутальн(?:ая|ый|ое)\s+(?:снежинк|ветерок|уголёк|уголек|песчинк)|(?:icon_)?spell_58\b/i.test(actStr)) {
                     it.category = 'Свиток';
                     if (/^(?:icon_)?spell_58$|^58$/i.test(actStr.trim())) {
                         it.action = 'Брутальная песчинка';
